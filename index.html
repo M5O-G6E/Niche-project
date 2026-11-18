@@ -1534,6 +1534,18 @@
     $("f-eye").style.opacity = voir ? "1" : ".75";
   };
 
+  // TICK-105 : état d'un code avant inscription (ok / utilise / expire / inconnu). En cas de doute (réseau), on laisse passer.
+  async function messageInvitation(code) {
+    try {
+      const { data, error } = await sb.rpc("etat_invitation", { p_code: code });
+      if (error) return "";
+      if (data === "expire") return "Cette invitation a expiré : demande-en une nouvelle.";
+      if (data === "utilise") return "Cette invitation a déjà servi : demande-en une nouvelle.";
+      if (data === "inconnu") return "Ce code d'invitation n'existe pas. Vérifie-le ou demande-en un nouveau.";
+    } catch (e) {}
+    return "";
+  }
+
   // Lien d'invitation : …/?invite=NICHE-XXXXXX (ou ?code=) → onglet « Créer un compte », code déjà rempli
   let inviteCode = "";
   (function lireInvitation() {
@@ -1552,6 +1564,13 @@
       $("invite-code").textContent = inviteCode;
       $("invite-ok").classList.remove("hidden");
       setMode("signup");
+      // Prévenir tout de suite si le lien a expiré ou déjà servi
+      messageInvitation(inviteCode).then((msg) => {
+        if (!msg) return;
+        $("invite-ok").classList.add("hidden");
+        $("code-field").classList.remove("hidden");
+        $("f-err").textContent = msg;
+      });
     }
   })();
   $("tab-login").onclick = () => setMode("login");
@@ -1588,6 +1607,11 @@
     }
     const btn = $("f-submit");
     btn.disabled = true;
+    // TICK-105 : on vérifie le code avant l'inscription (Supabase masque le message exact du refus)
+    if (mode === "signup") {
+      const msg = await messageInvitation(code);
+      if (msg) { err.textContent = msg; $("code-field").classList.remove("hidden"); btn.disabled = false; return; }
+    }
     try {
       const res = mode === "login"
         ? await sb.auth.signInWithPassword({ email, password })

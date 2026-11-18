@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17110e">
+<meta name="robots" content="noindex, nofollow">
+<title>N!che : rejoins la bêta</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- TICK-105 (version sans numéro) : un spectateur de la présentation génère son lien d'inscription.
+     Les vraies limites sont dans la base (fonction creer_invitation_qr : fenêtre de dates + plafond de la table campagnes).
+     Un lien par navigateur (mémorisé sur l'appareil), contournable : c'est un confort, pas une sécurité. -->
+<style>
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; min-height: 100vh; color: #fff; font: 16px/1.45 Inter, system-ui, -apple-system, sans-serif;
+    background-color: #17110e;
+    background-image:
+      radial-gradient(circle at 12% 18%, rgba(255,170,90,.35) 0, transparent 22%),
+      radial-gradient(circle at 88% 12%, rgba(255,214,140,.22) 0, transparent 18%),
+      radial-gradient(circle at 78% 82%, rgba(217,72,28,.35) 0, transparent 26%),
+      radial-gradient(circle at 20% 90%, rgba(255,190,120,.18) 0, transparent 20%),
+      radial-gradient(ellipse at 50% 40%, #2a1d16 0, #17110e 70%);
+    background-attachment: fixed;
+  }
+  main { max-width: 460px; margin: 0 auto; padding: calc(28px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom)); }
+  header { text-align: center; margin-bottom: 18px; }
+  .logo { position: relative; display: inline-block; font: 800 clamp(64px, 20vw, 96px)/1 "Baloo 2", system-ui, sans-serif; letter-spacing: -1px; text-shadow: 0 6px 30px rgba(0,0,0,.45); }
+  .beta { position: absolute; top: 8px; right: -46px; font: 700 11px/1 Inter, sans-serif; letter-spacing: .08em; text-transform: uppercase; padding: 5px 8px; border-radius: 999px; background: rgba(255,255,255,.14); }
+  .tagline { font-size: 19px; font-weight: 600; margin: 8px 0 0; }
+  .sub { color: rgba(255,255,255,.7); margin: 6px 0 0; font-size: 15px; }
+  .video { margin: 18px 0; border-radius: 20px; overflow: hidden; background: #000; border: 1px solid rgba(255,255,255,.16); box-shadow: 0 20px 60px rgba(0,0,0,.45); }
+  .video video { display: block; width: 100%; height: auto; max-height: 62vh; background: #000; }
+  .carte { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); border-radius: 20px; padding: 18px 16px; box-shadow: 0 20px 60px rgba(0,0,0,.45); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  .carte h2 { margin: 0 0 6px; font-size: 20px; }
+  .carte p { margin: 0 0 6px; color: rgba(255,255,255,.75); font-size: 15px; }
+  .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 54px; margin-top: 12px; border: 0; border-radius: 14px; background: #ff6a33; color: #fff; font: inherit; font-size: 17px; font-weight: 700; text-decoration: none; cursor: pointer; box-shadow: 0 8px 24px rgba(255,106,51,.35); }
+  .btn:disabled { opacity: .6; cursor: default; }
+  .btn.secondaire { background: rgba(255,255,255,.12); box-shadow: none; }
+  .lien { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.18); font-size: 14px; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
+  .code { font: 800 28px/1.1 "Baloo 2", system-ui, sans-serif; letter-spacing: 1px; text-align: center; margin: 8px 0 0; }
+  .err { color: #ffb08f; font-size: 15px; margin-top: 12px; min-height: 1.2em; }
+  .note { text-align: center; color: rgba(255,255,255,.5); font-size: 13px; margin-top: 16px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="logo">N!che<span class="beta">Bêta</span></div>
+    <p class="tagline">Les bonnes adresses ne se perdent plus.</p>
+    <p class="sub">Tes restos repérés sur Insta, rangés et partagés avec tes potes.</p>
+  </header>
+
+  <div class="video" id="video-bloc">
+    <video id="video" src="NIche_demo_720p.mp4" controls playsinline muted preload="metadata" aria-label="Vidéo de démonstration de N!che"></video>
+  </div>
+
+  <section class="carte" id="etape1">
+    <h2>Rejoins la bêta 🍽️</h2>
+    <p>Génère ton lien personnel, puis crée ton compte en 30 secondes.</p>
+    <button type="button" class="btn" id="generer">Générer mon lien</button>
+    <div class="err" id="err" role="alert"></div>
+  </section>
+
+  <section class="carte hidden" id="etape2" aria-labelledby="e2-titre">
+    <h2 id="e2-titre">Ton lien est prêt 🎉</h2>
+    <p>Il ne sert qu'une fois et reste valable jusqu'au <b id="e2-date"></b>.</p>
+    <div class="code" id="e2-code"></div>
+    <a class="btn" id="e2-creer" href="./">Créer mon compte</a>
+    <button type="button" class="btn secondaire" id="e2-copier">🔗 Copier le lien</button>
+    <div class="lien" id="e2-lien"></div>
+    <p class="note" style="text-align:left;margin-top:10px">Ton code d'invitation sera déjà rempli. Garde le lien si tu veux t'inscrire plus tard sur un autre appareil.</p>
+  </section>
+
+  <p class="note">Bêta privée · lien à usage unique</p>
+</main>
+
+<script>
+  const SUPABASE_URL = "https://ckhrhexnldbcbdqxdkmu.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_JKbRFpLO_TVeBtjOg7YGeg_CmOOMI-g"; // clé publique (comme index.html), pas une clé secrète
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+  const $ = (id) => document.getElementById(id);
+  const CLE = "niche_qr_pm101";
+
+  // Vidéo absente ou illisible : on la retire sans casser la page
+  $("video").addEventListener("error", () => $("video-bloc").classList.add("hidden"));
+
+  function lire() { try { return JSON.parse(localStorage.getItem(CLE) || "null"); } catch (e) { return null; } }
+  function garder(inv) { try { localStorage.setItem(CLE, JSON.stringify(inv)); } catch (e) {} }
+
+  function afficher(inv) {
+    $("e2-code").textContent = inv.code;
+    $("e2-lien").textContent = inv.lien;
+    $("e2-creer").href = inv.lien;
+    $("e2-date").textContent = new Date(inv.expire_le).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+    $("etape1").classList.add("hidden");
+    $("etape2").classList.remove("hidden");
+  }
+
+  // Un lien par navigateur : s'il en existe déjà un, encore valable, on le remontre
+  (function () {
+    const deja = lire();
+    if (deja && deja.lien && deja.expire_le && new Date(deja.expire_le) > new Date()) afficher(deja);
+  })();
+
+  $("generer").onclick = async () => {
+    const deja = lire();
+    if (deja && deja.lien && new Date(deja.expire_le) > new Date()) return afficher(deja);
+    $("err").textContent = "";
+    $("generer").disabled = true;
+    $("generer").textContent = "Un instant…";
+    const { data, error } = await sb.rpc("creer_invitation_qr");
+    $("generer").disabled = false;
+    $("generer").textContent = "Générer mon lien";
+    if (error) {
+      const m = String(error.message || "");
+      if (/campagne_fermee/.test(m)) $("err").textContent = "Les inscriptions sont terminées. Merci d'être passé !";
+      else if (/plafond_atteint/.test(m)) { $("err").textContent = "Plus de place pour la bêta, désolé ! Toutes les invitations ont trouvé preneur."; }
+      else { console.warn("creer_invitation_qr", error); $("err").textContent = "Oups, ça n'a pas marché. Réessaie dans un instant."; }
+      return;
+    }
+    const inv = data && data[0];
+    if (!inv) { $("err").textContent = "Oups, aucun lien reçu. Réessaie."; return; }
+    garder(inv);
+    afficher(inv);
+  };
+
+  $("e2-copier").onclick = async () => {
+    const lien = $("e2-lien").textContent;
+    try { await navigator.clipboard.writeText(lien); $("e2-copier").textContent = "✅ Lien copié"; }
+    catch (e) { window.prompt("Copie ce lien :", lien); }
+    setTimeout(() => { $("e2-copier").textContent = "🔗 Copier le lien"; }, 2500);
+  };
+</script>
+</body>
+</html>
