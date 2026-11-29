@@ -453,6 +453,19 @@
   .ls-card .t b { font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 18px; line-height: 1.2; overflow-wrap: anywhere; }
   .ls-card .t span { font-size: 13px; color: var(--muted); }
   .ls-vide { color: var(--muted); font-size: 14px; margin: 4px 2px; }
+  /* TICK-40 : listes suivies (♥) */
+  .ls-card-c { padding: 0; gap: 0; }
+  .ls-ouvrir { flex: 1; min-width: 0; display: flex; gap: 12px; align-items: center; padding: 12px; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .ls-coeur { flex: none; width: 52px; align-self: stretch; border: 0; background: none; color: var(--muted); font-size: 24px; line-height: 1; cursor: pointer; border-radius: 0 18px 18px 0; }
+  .ls-coeur[aria-pressed="true"] { color: var(--accent); }
+  .ls-coeur:disabled { opacity: .5; }
+  .ls-couv-w { position: relative; flex: none; display: block; }
+  .ls-pastille { position: absolute; right: -5px; bottom: -5px; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); color: var(--bg); border: 2px solid var(--card); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+  .ls-lecture { text-align: center; color: var(--muted); font-size: 13px; margin: 14px 0 4px; }
+  .ls-vide-s { display: grid; gap: 12px; justify-items: center; text-align: center; padding: 18px 8px; color: var(--muted); font-size: 14px; }
+  .ls-vide-s button { min-height: 44px; padding: 0 20px; border-radius: 999px; border: 0; background: var(--accent); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+  #ls-tab-s .nb { margin-left: 6px; font-size: 13px; color: var(--muted); font-weight: 600; }
+  .pub-coeur[aria-pressed="true"] { color: var(--accent); }
   .top-n { color: var(--accent); }
   .ls-card .t b .top-n { color: var(--accent); font-size: inherit; }
   .lv-titre { margin: 4px 0 0; font-family: Fraunces, Georgia, serif; font-weight: 800; font-size: 28px; line-height: 1.1; letter-spacing: -.5px; overflow-wrap: anywhere; }
@@ -960,10 +973,19 @@
 <div class="pg hidden" id="pg-listes" role="dialog" aria-modal="true" aria-labelledby="ls-titre">
   <div class="pg-in">
     <div class="pg-top"><button type="button" class="rond" id="ls-back" aria-label="Retour">←</button><h1 id="ls-titre">Mes listes</h1></div>
-    <div class="ls-rail" id="ls-rail" role="group" aria-label="Listes automatiques"></div>
-    <h2 class="ls-h2">Toutes mes listes</h2>
-    <button type="button" class="ls-new" id="ls-new">＋ Nouvelle liste</button>
-    <div id="ls-list" style="display:grid;gap:12px"></div>
+    <div class="couv-onglets" role="tablist" aria-label="Mes listes ou listes suivies">
+      <button type="button" role="tab" id="ls-tab-m" aria-selected="true" aria-controls="ls-p-m">Les miennes</button>
+      <button type="button" role="tab" id="ls-tab-s" aria-selected="false" aria-controls="ls-p-s">Suivies<span class="nb" id="ls-ns"></span></button>
+    </div>
+    <div id="ls-p-m" role="tabpanel" aria-labelledby="ls-tab-m" style="display:grid;gap:14px">
+      <div class="ls-rail" id="ls-rail" role="group" aria-label="Listes automatiques"></div>
+      <h2 class="ls-h2">Toutes mes listes</h2>
+      <button type="button" class="ls-new" id="ls-new">＋ Nouvelle liste</button>
+      <div id="ls-list" style="display:grid;gap:12px"></div>
+    </div>
+    <div id="ls-p-s" class="hidden" role="tabpanel" aria-labelledby="ls-tab-s" style="display:grid;gap:12px">
+      <div id="ls-suivies" style="display:grid;gap:12px" aria-live="polite"></div>
+    </div>
   </div>
 </div>
 
@@ -1744,6 +1766,7 @@
     currentUser = null;
     restos = [];
     mesSuivis.clear(); mesSuivisCharges = false;
+    suivies = null; suiviesIds.clear(); suiviesReq++; lsVue = "miennes";
     estAdmin = null; $("pf-admin").classList.add("hidden");
     document.body.classList.add("portal");
     $("auth").classList.remove("hidden");
@@ -1771,6 +1794,8 @@
     $("tabbar").classList.remove("hidden");
     $("who").textContent = user.email;
     $("menu-av").textContent = (user.email || "?").charAt(0).toUpperCase();
+    // TICK-40 : liste ouverte par lien avant la connexion → on la recharge pour afficher son ♥
+    if (!$("pg-public").classList.contains("hidden") && $("pub").dataset.code && !$("pub").dataset.connecte) afficherListePublique($("pub").dataset.code);
     const { data: prof } = await sb.from("profils").select("pseudo, montrer_testes, choix_testes_le").eq("id", user.id).maybeSingle();
     monProfil = prof || null;
     majInterrupteurTestes();
@@ -2594,7 +2619,7 @@
     if (listeOuverte === null || !brouillon) { montrer("bs-pick", false); montrer("bs-couv", false); }
     if (listeOuverte === null) { brouillon = null; montrer("pg-liste", false); montrer("lv-bar", false); montrer("bs-pick", false); montrer("bs-couv", false); }
     else { montrer("pg-liste", true); renderListe(); }
-    if (s.listes) renderListes();
+    if (s.listes) { renderListes(); vueListes(lsVue); }
     montrer("pg-explorer", s.onglet === "explorer");
     montrer("pg-ami", !!s.ami);
     if (s.ami) afficherAmi(s.ami, s.pseudo);
@@ -2622,6 +2647,114 @@
     if (e.target.closest("#ls-voir-tout")) return history.back();
     const b = e.target.closest("[data-liste]");
     if (b) ouvrirListe(VIRTUELLES[b.dataset.liste] ? b.dataset.liste : Number(b.dataset.liste));
+  });
+
+  // ===== TICK-40 : listes suivies (♥ = suivre, lecture seule, toujours à jour) =====
+  // Base : table listes_suivies (je ne suis qu'une liste publique d'un autre). Le contenu et l'auteur viennent de liste_publique(code).
+  let lsVue = "miennes";
+  let suivies = null;               // [{ id, titre, classement, code_partage, couverture_*, auteur, items }]
+  const suiviesIds = new Set();      // id des listes que je suis
+  let suiviesReq = 0;
+  function vueListes(v) {
+    lsVue = v === "suivies" ? "suivies" : "miennes";
+    $("ls-tab-m").setAttribute("aria-selected", String(lsVue === "miennes"));
+    $("ls-tab-s").setAttribute("aria-selected", String(lsVue === "suivies"));
+    montrer("ls-p-m", lsVue === "miennes");
+    montrer("ls-p-s", lsVue === "suivies");
+    $("ls-titre").textContent = lsVue === "suivies" ? "Listes suivies" : "Mes listes";
+    if (lsVue === "suivies") renderSuivies();
+  }
+  $("ls-tab-m").onclick = () => vueListes("miennes");
+  $("ls-tab-s").onclick = () => { vueListes("suivies"); if (suivies === null) chargerSuivies(); };
+  async function chargerSuivies() {
+    if (!currentUser) return;
+    const req = ++suiviesReq;
+    const { data, error } = await sb.from("listes_suivies")
+      .select("liste_id, cree_le, listes(id, titre, classement, code_partage, user_id, couverture_emoji, couverture_fond, couverture_photo)")
+      .eq("user_id", currentUser.id)
+      .order("cree_le", { ascending: false });
+    if (req !== suiviesReq) return;
+    if (error) { console.warn("listes_suivies", error); if (suivies === null) suivies = []; renderSuivies(true); return; }
+    const lignes = (data || []).filter((x) => x.listes && x.listes.code_partage);
+    const details = await Promise.all(lignes.map((x) => sb.rpc("liste_publique", { code: x.listes.code_partage })));
+    if (req !== suiviesReq) return;
+    suiviesIds.clear();
+    suivies = [];
+    lignes.forEach((x, i) => {
+      const d = details[i].data;
+      if (details[i].error || !d) return; // liste repassée en privé entre-temps : on ne l'affiche pas
+      suiviesIds.add(x.liste_id);
+      suivies.push(Object.assign({}, x.listes, { auteur: d.auteur || "", items: d.restos || [] }));
+    });
+    renderSuivies();
+    majCoeurs();
+  }
+  function carteSuivie(l, opts) {
+    // opts.auteur : afficher la pastille et « de @pseudo » (page Suivies) ; opts.sousTitre sinon
+    const c = photoOk(l.couverture_photo) || l.couverture_emoji ? l : (l.items && l.items.length ? l : Object.assign({}, l, { couverture_emoji: "🍽️" }));
+    const couv = couvBloc(c, l.items || [], "mini").replace(/^<div/, "<span").replace(/<\/div>$/, "</span>");
+    const suivi = suiviesIds.has(l.id);
+    return '<div class="ls-card ls-card-c">' +
+      '<button type="button" class="ls-ouvrir" data-code="' + esc(l.code_partage) + '"><span class="ls-couv-w">' + couv +
+      (opts.auteur ? '<span class="ls-pastille" aria-hidden="true">' + initiale(l.auteur) + "</span>" : "") + "</span>" +
+      '<span class="t"><b>' + nomListe(l, (l.items || []).length) + "</b><span>" +
+      (opts.auteur ? "de @" + esc(l.auteur) + " · " + pluriel((l.items || []).length) : opts.sousTitre) + "</span></span></button>" +
+      '<button type="button" class="ls-coeur" data-coeur="' + l.id + '" aria-pressed="' + suivi + '" aria-label="' +
+      (suivi ? "Ne plus suivre " : "Suivre ") + esc(l.titre) + '">' + (suivi ? "♥\uFE0E" : "♡\uFE0E") + "</button></div>";
+  }
+  function renderSuivies(erreur) {
+    $("ls-ns").textContent = suivies && suivies.length ? suivies.length : "";
+    if (lsVue !== "suivies") return;
+    const el = $("ls-suivies");
+    if (suivies === null) { el.innerHTML = '<p class="ls-vide">Chargement…</p>'; return; }
+    if (erreur && !suivies.length) { el.innerHTML = '<p class="ls-vide">Impossible de charger les listes suivies pour l\'instant.</p>'; return; }
+    el.innerHTML = suivies.length
+      ? suivies.map((l) => carteSuivie(l, { auteur: true })).join("") + '<p class="ls-lecture">Lecture seule, toujours à jour</p>'
+      : '<div class="ls-vide-s"><span style="font-size:34px">♡</span><b style="color:var(--ink)">Tu ne suis encore aucune liste</b><span>Ouvre le profil d\'un pote dans Explorer et touche ♡ sur une de ses listes : elle arrivera ici, toujours à jour.</span><button type="button" id="ls-vers-explorer">Aller dans Explorer</button></div>';
+  }
+  // ♥ partout où il apparaît (Suivies, profil d'un pote, liste ouverte) : mise à jour d'un coup
+  function majCoeurs() {
+    document.querySelectorAll("[data-coeur]").forEach((b) => {
+      const id = Number(b.dataset.coeur), oui = suiviesIds.has(id);
+      b.setAttribute("aria-pressed", String(oui));
+      b.textContent = oui ? "♥\uFE0E" : "♡\uFE0E";
+      const t = (b.getAttribute("aria-label") || "").replace(/^(Ne plus suivre|Suivre) /, "");
+      b.setAttribute("aria-label", (oui ? "Ne plus suivre " : "Suivre ") + t);
+    });
+  }
+  const coeursEnCours = new Set();
+  async function basculerSuiviListe(id, titre) {
+    if (!currentUser || coeursEnCours.has(id)) return;
+    coeursEnCours.add(id);
+    const avant = suiviesIds.has(id);
+    if (avant) suiviesIds.delete(id); else suiviesIds.add(id);
+    majCoeurs();
+    const { error } = avant
+      ? await sb.from("listes_suivies").delete().eq("user_id", currentUser.id).eq("liste_id", id)
+      : await sb.from("listes_suivies").insert({ liste_id: id });
+    coeursEnCours.delete(id);
+    if (error && !(error.code === "23505" && !avant)) { // 23505 = déjà suivie : on garde le ♥
+      if (avant) suiviesIds.add(id); else suiviesIds.delete(id);
+      majCoeurs();
+      console.warn("listes_suivies", error);
+      toast(avant ? "Impossible d'arrêter de suivre cette liste" : "Impossible de suivre cette liste (elle est peut-être redevenue privée)");
+      return;
+    }
+    if (avant) {
+      if (suivies) suivies = suivies.filter((l) => l.id !== id);
+      renderSuivies();
+      toast("Tu ne suis plus « " + (titre || "cette liste") + " »", { label: "Annuler", fn: () => basculerSuiviListe(id, titre) });
+    } else {
+      toast("Liste suivie ♥ Retrouve-la dans Listes › Suivies");
+      chargerSuivies();
+    }
+  }
+  $("ls-p-s").addEventListener("click", (e) => {
+    if (e.target.closest("#ls-vers-explorer")) { allerOnglet("explorer"); return; }
+    const c = e.target.closest("[data-coeur]");
+    if (c) { const l = (suivies || []).find((x) => x.id === Number(c.dataset.coeur)); basculerSuiviListe(Number(c.dataset.coeur), l && l.titre); return; }
+    const o = e.target.closest("[data-code]");
+    if (o) afficherListePublique(o.dataset.code);
   });
 
   // --- Page d'une liste (lecture / modification)
@@ -3000,11 +3133,20 @@
     history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : ""));
     afficherListePublique(code);
   })();
+  let pubReq = 0;
   async function afficherListePublique(code) {
     montrer("pg-public", true);
     document.body.style.overflow = "hidden";
+    $("pub").dataset.code = code;
+    const req = ++pubReq;
+    if (currentUser) $("pub").dataset.connecte = "1"; else delete $("pub").dataset.connecte;
     $("pub").innerHTML = '<p class="ls-vide">Chargement de la liste…</p>';
-    const { data, error } = await sb.rpc("liste_publique", { code });
+    const [{ data, error }, info] = await Promise.all([
+      sb.rpc("liste_publique", { code }),
+      currentUser ? sb.from("listes").select("id, user_id").eq("code_partage", code).eq("publique", true).maybeSingle() : Promise.resolve({ data: null }),
+    ]);
+    if (req !== pubReq) return; // un chargement plus récent a pris la main
+    const autre = info && info.data && currentUser && info.data.user_id !== currentUser.id ? info.data : null;
     if (error || !data) {
       $("pub").innerHTML = '<div class="pg-top"><button type="button" class="rond" id="pub-x" aria-label="Fermer">✕</button></div><p class="ls-vide">Cette liste n\'existe pas ou n\'est plus publique.</p>';
     } else {
@@ -3015,6 +3157,7 @@
           tag: data.classement ? "🏆 Top " + n : "",
           info: pluriel(n) + (data.auteur ? " · par " + esc(data.auteur) : ""),
           gauche: '<button type="button" class="verre rondv" id="pub-x" aria-label="Fermer">✕</button>',
+          droite: autre ? '<button type="button" class="verre rondv pub-coeur" data-coeur="' + autre.id + '" aria-pressed="false" aria-label="Suivre ' + esc(data.titre) + '">♡&#xFE0E;</button>' : "",
         }) +
         '<ol class="lv-items">' + data.restos.map((r, i) => {
           const k = typeCuisine(r);
@@ -3024,8 +3167,9 @@
             '<span class="pub-liens">' + (r.lien_maps ? '<a href="' + esc(r.lien_maps) + '" target="_blank" rel="noopener" aria-label="Itinéraire">📍</a>' : "") +
             (r.lien_instagram ? '<a href="' + esc(r.lien_instagram) + '" target="_blank" rel="noopener" aria-label="Voir le reel sur Instagram"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg></a>' : "") + "</span></li>";
         }).join("") + "</ol>" +
-        "" + (currentUser ? "" : '<div class="pub-cta"><b>Toi aussi, garde tes pépites</b><span>N!che transforme les reels Instagram en adresses à tester.</span><button type="button" id="pub-go">Découvrir N!che</button></div>');
+        (autre ? '<p class="ls-lecture">Lecture seule, toujours à jour</p>' : "") + (currentUser ? "" : '<div class="pub-cta"><b>Toi aussi, garde tes pépites</b><span>N!che transforme les reels Instagram en adresses à tester.</span><button type="button" id="pub-go">Découvrir N!che</button></div>');
       teinterHero($("pub"));
+      majCoeurs();
     }
   }
   function fermerPublique() {
@@ -3034,6 +3178,8 @@
   }
   $("pg-public").addEventListener("click", (e) => {
     if (e.target.closest("#pub-x") || e.target.closest("#pub-go")) fermerPublique();
+    const h = e.target.closest("[data-coeur]");
+    if (h) basculerSuiviListe(Number(h.dataset.coeur), (h.getAttribute("aria-label") || "").replace(/^(Ne plus suivre|Suivre) /, ""));
   });
 
   // ===== TICK-98 : barre d'onglets (Restos · Listes · ＋ · Explorer · Profil) =====
@@ -3061,6 +3207,7 @@
     const page = nom === "listes" ? "pg-listes" : "pg-" + nom;
     if (ongletDe(s) === nom && s.liste == null && !s.ami) { $(page).scrollTo({ top: 0, behavior: "smooth" }); return; }
     if (nom === "listes" || nom === "profil") await chargerListes();
+    if (nom === "listes") chargerSuivies(); // sans attendre : l'onglet « Suivies » se remplit dès que c'est prêt
     const cible = nom === "listes" ? { listes: 1, d: 1 } : { onglet: nom, d: 1 };
     if (p === 0) history.pushState(cible, "", location.pathname);
     else if (p === 1) history.replaceState(cible, "", location.pathname);
@@ -3182,6 +3329,7 @@
     const tete = '<div class="pg-top"><button type="button" class="rond" id="ami-retour" aria-label="Retour">‹</button></div>' +
       '<div class="pf-head"><div class="pf-av" aria-hidden="true">' + initiale(pseudo) + '</div><div class="pf-pseudo" id="ami-pseudo">@' + p + "</div></div>";
     $("ami").innerHTML = tete + '<p class="ls-vide">Chargement…</p>';
+    if (suivies === null) chargerSuivies(); // pour savoir quelles listes ont déjà leur ♥
     const [ls, rt, ab, cp] = await Promise.all([
       sb.from("listes").select("id,titre,classement,code_partage,couverture_emoji,couverture_fond,couverture_photo,modifie_le").eq("user_id", uid).eq("publique", true).order("modifie_le", { ascending: false }),
       sb.rpc("restos_testes_de", { uid }),
@@ -3204,8 +3352,7 @@
       (cpt ? st(cpt.abonnes, "abonné", "abonnés") + st(cpt.abonnements, "abonnement", "abonnements") : "") + "</div>";
     h += '<h2 class="ami-titre">Ses listes</h2>';
     h += nb ? '<div class="ami-liste">' + listesAmi.map((l) =>
-      '<button type="button" class="ls-card" data-code="' + esc(l.code_partage) + '">' + couvBloc(photoOk(l.couverture_photo) || l.couverture_emoji ? l : Object.assign({}, l, { couverture_emoji: "🍽️" }), [], "mini").replace(/^<div/, "<span").replace(/<\/div>$/, "</span>") +
-      '<span class="t"><b>' + esc(l.titre) + "</b><span>" + (l.classement ? "🏆 Classement" : "Liste publique") + "</span></span></button>").join("") + "</div>"
+      carteSuivie(Object.assign({}, l, { classement: false, items: [] }), { sousTitre: l.classement ? "🏆 Classement" : "Liste publique" })).join("") + "</div>"
       : '<p class="ls-vide">@' + p + " n'a pas encore de liste publique.</p>";
     h += '<h2 class="ami-titre">Ses restos testés</h2>';
     h += testes.length ? '<div class="ami-liste">' + testes.map((r) =>
@@ -3219,6 +3366,8 @@
   $("ami").addEventListener("click", (e) => {
     if (e.target.closest("#ami-retour")) { history.back(); return; }
     if (e.target.closest("#ami-suivre")) { basculerSuivi(e.target.closest("#ami-suivre").dataset.uid); return; }
+    const h = e.target.closest("[data-coeur]");
+    if (h) { basculerSuiviListe(Number(h.dataset.coeur), (h.getAttribute("aria-label") || "").replace(/^(Ne plus suivre|Suivre) /, "")); return; }
     const c = e.target.closest("[data-code]");
     if (c) afficherListePublique(c.dataset.code);
   });
