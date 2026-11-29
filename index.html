@@ -686,6 +686,12 @@
   .a-photo { background-size: cover !important; background-position: center !important; color: transparent !important; }
   button.pf-av { border: 0; padding: 0; cursor: pointer; position: relative; }
   .pf-av-cam { position: absolute; right: -2px; bottom: -2px; width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: var(--bg); border: 3px solid var(--bg); font-size: 13px; display: flex; align-items: center; justify-content: center; }
+  .cad-scene { position: relative; width: min(300px, 78vw); aspect-ratio: 1; margin: 4px auto 0; overflow: hidden; border-radius: 18px; background: #000; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+  .cad-scene img { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; pointer-events: none; -webkit-user-drag: none; }
+  .cad-rond { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 999px rgba(0,0,0,.55); border: 2px solid rgba(255,255,255,.9); pointer-events: none; }
+  .cad-zoom { display: flex; align-items: center; gap: 12px; margin: 14px 4px 0; color: var(--muted); font-size: 18px; }
+  .cad-zoom input { flex: 1; accent-color: var(--accent); }
+  .cad-aide { text-align: center; color: var(--muted); font-size: 13px; margin: 8px 0 0; }
   .mini-av { flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font: 800 20px/1 "Baloo 2", system-ui, sans-serif; display: flex; align-items: center; justify-content: center; }
   .ami-suivre-ligne { display: flex; justify-content: center; }
   .pf-admin { display: flex; flex-direction: column; gap: 2px; margin-top: 14px; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-weight: 700; text-decoration: none; }
@@ -1112,8 +1118,17 @@
 <div class="bs-bg hidden" id="bs-photo" role="dialog" aria-modal="true" aria-labelledby="bs-photo-t" style="z-index:60">
   <div class="bs">
     <div class="bs-head"><h2 id="bs-photo-t">Ta photo de profil</h2><button type="button" class="draw-close" id="photo-x" aria-label="Fermer">✕</button></div>
-    <button type="button" class="plus-opt" id="photo-choisir"><span class="plus-ico" aria-hidden="true">🖼️</span><span><b id="photo-choisir-t">Choisir une photo</b><small>Recadrée en rond, visible par les comptes N!che</small></span></button>
+    <button type="button" class="plus-opt" id="photo-choisir"><span class="plus-ico" aria-hidden="true">🖼️</span><span><b id="photo-choisir-t">Choisir une photo</b><small>Tu la cadres ensuite, visible par les comptes N!che</small></span></button>
     <button type="button" class="plus-opt" id="photo-retirer"><span class="plus-ico" aria-hidden="true">🗑️</span><span><b>Retirer ma photo</b><small>Ton initiale revient</small></span></button>
+  </div>
+</div>
+<div class="bs-bg hidden" id="bs-cadrage" role="dialog" aria-modal="true" aria-labelledby="bs-cadrage-t" style="z-index:61">
+  <div class="bs">
+    <div class="bs-head"><h2 id="bs-cadrage-t">Cadre ta photo</h2><button type="button" class="draw-close" id="cad-x" aria-label="Annuler">✕</button></div>
+    <div class="cad-scene" id="cad-scene"><img id="cad-img" alt=""><div class="cad-rond"></div></div>
+    <p class="cad-aide">Glisse pour déplacer, pince pour zoomer</p>
+    <label class="cad-zoom"><span aria-hidden="true">−</span><input type="range" id="cad-zoom" min="1" max="4" step="0.01" value="1" aria-label="Zoom"><span aria-hidden="true">＋</span></label>
+    <button type="button" class="bs-go" id="cad-ok" style="margin-top:14px">Valider</button>
   </div>
 </div>
 <div class="bs-bg hidden" id="bs-fiche-plus" role="dialog" aria-modal="true" aria-labelledby="bs-fiche-plus-t" style="z-index:60">
@@ -1212,6 +1227,7 @@
       "bs-pub-plus": () => montrer("bs-pub-plus", false),
       "bs-fiche-plus": () => montrer("bs-fiche-plus", false),
       "bs-photo": () => montrer("bs-photo", false),
+      "bs-cadrage": () => fermerCadrage(),
       "bs-relations": () => montrer("bs-relations", false),
       "sheet-envoye": () => montrer("sheet-envoye", false),
       "bs-testes": () => repondreTestes(false),
@@ -3400,28 +3416,97 @@
     photosPrevu = true;
     setTimeout(() => { photosPrevu = false; photosPour(document); }, 50);
   }).observe(document.body, { childList: true, subtree: true });
-  // Réduit la photo dans le téléphone : carré 256 px recadré au centre, JPEG
-  function reduireAvatar(file) {
+  // Cadrage : l'image couvre toujours le carré ; le rond montre ce qui sera gardé
+  const cad = { img: null, url: null, z: 1, x: 0, y: 0, S: 300, pts: new Map(), dist: 0, zDebut: 1 };
+  const cadBase = () => cad.S / Math.min(cad.img.naturalWidth, cad.img.naturalHeight);
+  function cadBorner() {
+    const k = cadBase() * cad.z, W = cad.img.naturalWidth * k, H = cad.img.naturalHeight * k;
+    cad.x = Math.min(0, Math.max(cad.S - W, cad.x));
+    cad.y = Math.min(0, Math.max(cad.S - H, cad.y));
+    $("cad-img").style.transform = "translate(" + cad.x + "px," + cad.y + "px) scale(" + k + ")";
+    $("cad-zoom").value = cad.z;
+  }
+  function cadZoomer(z) { // zoom autour du centre du rond
+    const k0 = cadBase() * cad.z;
+    const cx = (cad.S / 2 - cad.x) / k0, cy = (cad.S / 2 - cad.y) / k0;
+    cad.z = Math.min(4, Math.max(1, z));
+    const k = cadBase() * cad.z;
+    cad.x = cad.S / 2 - cx * k; cad.y = cad.S / 2 - cy * k;
+    cadBorner();
+  }
+  function ouvrirCadrage(file) {
     return new Promise((ok, ko) => {
       const url = URL.createObjectURL(file);
       const img = new Image();
       img.onload = () => {
-        URL.revokeObjectURL(url);
-        for (const [L, q] of [[256, 0.8], [256, 0.65], [192, 0.6]]) {
-          const c = Math.min(img.naturalWidth, img.naturalHeight);
-          const cv = document.createElement("canvas"); cv.width = L; cv.height = L;
-          const ctx = cv.getContext("2d");
-          ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, L, L);
-          ctx.drawImage(img, (img.naturalWidth - c) / 2, (img.naturalHeight - c) / 2, c, c, 0, 0, L, L);
-          const data = cv.toDataURL("image/jpeg", q);
-          if (photoOk(data) && data.length <= 58000) return ok(data);
-        }
-        ko(new Error("trop lourde"));
+        cad.img = img; cad.url = url; cad.z = 1; cad.pts.clear();
+        $("cad-img").src = url;
+        montrer("bs-cadrage", true);
+        requestAnimationFrame(() => {
+          cad.S = $("cad-scene").clientWidth || 300;
+          const k = cadBase();
+          cad.x = (cad.S - img.naturalWidth * k) / 2; cad.y = (cad.S - img.naturalHeight * k) / 2;
+          cadBorner();
+          ok();
+        });
       };
       img.onerror = () => { URL.revokeObjectURL(url); ko(new Error("format")); };
       img.src = url;
     });
   }
+  function fermerCadrage() {
+    montrer("bs-cadrage", false);
+    if (cad.url) URL.revokeObjectURL(cad.url);
+    cad.url = null; cad.img = null; cad.pts.clear();
+  }
+  const scene = $("cad-scene");
+  scene.addEventListener("pointerdown", (e) => {
+    if (!cad.img) return;
+    scene.setPointerCapture(e.pointerId);
+    cad.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (cad.pts.size === 2) { const [a, b] = [...cad.pts.values()]; cad.dist = Math.hypot(a.x - b.x, a.y - b.y); cad.zDebut = cad.z; }
+  });
+  scene.addEventListener("pointermove", (e) => {
+    const avant = cad.pts.get(e.pointerId); if (!avant || !cad.img) return;
+    const ici = { x: e.clientX, y: e.clientY };
+    cad.pts.set(e.pointerId, ici);
+    if (cad.pts.size === 1) { cad.x += ici.x - avant.x; cad.y += ici.y - avant.y; cadBorner(); }
+    else if (cad.pts.size === 2 && cad.dist) { const [a, b] = [...cad.pts.values()]; cadZoomer(cad.zDebut * Math.hypot(a.x - b.x, a.y - b.y) / cad.dist); }
+  });
+  const finPoint = (e) => { cad.pts.delete(e.pointerId); if (cad.pts.size < 2) cad.dist = 0; };
+  scene.addEventListener("pointerup", finPoint);
+  scene.addEventListener("pointercancel", finPoint);
+  scene.addEventListener("wheel", (e) => { e.preventDefault(); cadZoomer(cad.z * (e.deltaY < 0 ? 1.08 : 1 / 1.08)); }, { passive: false });
+  $("cad-zoom").oninput = () => cadZoomer(Number($("cad-zoom").value));
+  $("cad-x").onclick = fermerCadrage;
+  $("bs-cadrage").addEventListener("click", (e) => { if (e.target === $("bs-cadrage")) fermerCadrage(); });
+  // Découpe ce qui est dans le rond : carré 256 px, JPEG, moins de 58 000 caractères
+  function photoCadree() {
+    const k = cadBase() * cad.z;
+    const sx = -cad.x / k, sy = -cad.y / k, sw = cad.S / k;
+    for (const [L, q] of [[256, 0.8], [256, 0.65], [192, 0.6]]) {
+      const cv = document.createElement("canvas"); cv.width = L; cv.height = L;
+      const ctx = cv.getContext("2d");
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, L, L);
+      ctx.drawImage(cad.img, sx, sy, sw, sw, 0, 0, L, L);
+      const data = cv.toDataURL("image/jpeg", q);
+      if (photoOk(data) && data.length <= 58000) return data;
+    }
+    return null;
+  }
+  $("cad-ok").onclick = async () => {
+    if (!cad.img || !currentUser) return;
+    const data = photoCadree();
+    if (!data) { toast("Photo trop lourde, essaie-en une autre"); return; }
+    $("cad-ok").disabled = true;
+    const { error } = await sb.from("photos_profil").upsert({ user_id: currentUser.id, photo: data, modifie_le: new Date().toISOString() }, { onConflict: "user_id" });
+    $("cad-ok").disabled = false;
+    if (error) { console.warn("photos_profil", error); toast("Oups, la photo n'est pas passée. Réessaie."); return; }
+    photos.set(currentUser.id, data);
+    fermerCadrage();
+    appliquerPhotos();
+    toast("Photo de profil à jour 📸");
+  };
   $("pf-av").onclick = () => {
     const a = currentUser && photos.get(currentUser.id);
     $("photo-choisir-t").textContent = a ? "Changer de photo" : "Choisir une photo";
@@ -3438,14 +3523,7 @@
     const f = $("pf-fichier").files && $("pf-fichier").files[0];
     montrer("bs-photo", false);
     if (!f || !currentUser) return;
-    let data;
-    try { data = await reduireAvatar(f); }
-    catch (err) { toast(err.message === "format" ? "Ce fichier n'est pas une photo lisible" : "Photo trop lourde, essaie-en une autre"); return; }
-    const { error } = await sb.from("photos_profil").upsert({ user_id: currentUser.id, photo: data, modifie_le: new Date().toISOString() }, { onConflict: "user_id" });
-    if (error) { console.warn("photos_profil", error); toast("Oups, la photo n'est pas passée. Réessaie."); return; }
-    photos.set(currentUser.id, data);
-    appliquerPhotos();
-    toast("Photo de profil à jour 📸");
+    setTimeout(() => ouvrirCadrage(f).catch(() => toast("Ce fichier n'est pas une photo lisible")), 250);
   };
   async function retirerPhotoProfil() {
     montrer("bs-photo", false);
