@@ -105,6 +105,21 @@
     transition: transform .25s, box-shadow .25s;
   }
   .card.pick { outline: 3px solid var(--accent); transform: scale(1.01); }
+  /* TICK-47 : carte « en préparation » tant que Make lit le reel */
+  .card.attente { border-style: dashed; border-color: var(--accent); }
+  .card.attente .r-ico { background: var(--line); animation: att-pulse 1.4s ease-in-out infinite; }
+  .card.attente .name { color: var(--muted); }
+  .att-barre { height: 4px; border-radius: 4px; background: var(--line); overflow: hidden; margin-top: 8px; }
+  .att-barre i { display: block; height: 100%; width: 95%; background: var(--accent); transform-origin: left; animation: att-avance linear forwards; }
+  .card.arrive { animation: niche-pop .45s ease-out; }
+  .card.attente { cursor: pointer; }
+  .att-sheet .att-nom { font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 22px; line-height: 1.2; }
+  .att-sheet .att-nom.inconnu { color: var(--muted); }
+  .att-sheet .meta { margin-top: 2px; }
+  .att-ig { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 600; font-size: 16px; text-decoration: none; }
+  @keyframes att-pulse { 50% { opacity: .45; } }
+  @keyframes att-avance { from { transform: scaleX(.03); } to { transform: scaleX(1); } }
+  @media (prefers-reduced-motion: reduce) { .card.attente .r-ico, .card.arrive { animation: none; } }
   .top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
   .name { font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 19px; line-height: 1.2; }
   .price { font-weight: 600; color: var(--accent); white-space: nowrap; }
@@ -424,7 +439,7 @@
   .sheet-small { font-size: 13px !important; }
   .sheet-later { margin-top: 8px; background: none; border: 0; color: var(--muted); font: inherit; font-size: 15px; padding: 10px; cursor: pointer; }
   @keyframes tourne { to { transform: rotate(360deg); } }
-  .share-banner span { color: var(--muted); font-size: 14px; word-break: break-all; }
+  .share-banner span { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
   body.portal .share-banner { background: rgba(255,255,255,.08); color: #fff; }
   body.portal .share-banner span { color: rgba(255,255,255,.75); }
 
@@ -1162,6 +1177,18 @@
     </div>
   </div>
 </div>
+<!-- TICK-47 : feuille d'un resto en préparation (toucher la carte en pointillés) -->
+<div class="bs-bg hidden" id="bs-attente" role="dialog" aria-modal="true" aria-labelledby="att-titre">
+  <div class="bs att-sheet">
+    <div class="bs-head"><h2 id="att-titre">Fiche en préparation</h2><button type="button" class="draw-close" id="att-x" aria-label="Fermer">✕</button></div>
+    <div>
+      <div class="att-nom" id="att-nom"></div>
+      <div class="meta" id="att-info"></div>
+      <div class="att-barre" aria-hidden="true"><i id="att-i"></i></div>
+    </div>
+    <a class="att-ig" id="att-ig" href="#" target="_blank" rel="noopener">Voir le reel sur Instagram</a>
+  </div>
+</div>
 <div class="bs-bg hidden" id="bs-testes" role="dialog" aria-modal="true" aria-labelledby="bs-testes-t">
   <div class="bs">
     <div class="bs-head"><h2 id="bs-testes-t">Montrer tes restos testés à tes potes ?</h2><button type="button" class="draw-close" id="testes-x" aria-label="Fermer">✕</button></div>
@@ -1230,6 +1257,7 @@
       "bs-cadrage": () => fermerCadrage(),
       "bs-relations": () => montrer("bs-relations", false),
       "sheet-envoye": () => montrer("sheet-envoye", false),
+      "bs-attente": () => montrer("bs-attente", false),
       "bs-testes": () => repondreTestes(false),
     };
     const pile = [];                 // fenêtres ouvertes, de la plus ancienne à la plus récente
@@ -1316,7 +1344,6 @@
     const lien = lienEnAttente();
     if (!lien || envoiEnCours) return;
     envoiEnCours = true;
-    banniere("Envoi du reel…", "Un instant.", true);
     try {
       const { data: prof, error } = await sb.from("profils").select("token_raccourci").eq("id", user.id).maybeSingle();
       if (error || !prof || !prof.token_raccourci) throw new Error("profil introuvable");
@@ -1344,11 +1371,12 @@
   function lireAttente() { try { return JSON.parse(localStorage.getItem(CLE_ATTENTE)) || []; } catch (e) { return []; } }
   function ecrireAttente(a) { try { localStorage.setItem(CLE_ATTENTE, JSON.stringify(a)); } catch (e) {} }
   function afficherAttente(a) {
-    if (!a.length) { $("share-banner").classList.add("hidden"); return; }
-    const n = a.length;
-    const manuels = a.every((x) => x.manuel);
-    banniere(n + (n > 1 ? " restos en attente…" : " resto en attente…"),
-      manuels ? "Recherche sur Google Maps (10 à 20 s)." : "Lecture du reel et vérification sur Google Maps (20 à 40 s). Tu peux retourner sur Instagram, ça continue sans toi.", true);
+    // TICK-47 : plus de bandeau en haut, seulement les cartes « en préparation » dans la liste
+    $("share-banner").classList.add("hidden");
+    if (!currentUser) return;
+    render();
+    const ouverte = $("bs-attente");
+    if (!ouverte.classList.contains("hidden") && !a.some((x) => String(x.t) === ouverte.dataset.t)) montrer("bs-attente", false);
   }
   let suiviActif = false;
   async function suivreAttente() {
@@ -1357,6 +1385,7 @@
     suiviActif = true;
     const tick = async () => {
       let a = lireAttente();
+      let dernierArrive = null;
       if (!a.length || !currentUser) { suiviActif = false; afficherAttente([]); return; }
       await load(true);
       a = lireAttente();
@@ -1370,8 +1399,7 @@
         toast(arrives.length > 1
           ? arrives.length + " restos ajoutés ✅ " + arrives.map((r) => r.nom).join(", ")
           : "Ajouté ✅ " + arrives[0].nom + (arrives[0].zone || arrives[0].ville ? " · " + (arrives[0].zone || arrives[0].ville) : ""));
-        const el = $("r" + arrives[arrives.length - 1].id);
-        if (el) el.classList.add("pick");
+        dernierArrive = arrives[arrives.length - 1].id;
       }
       const expires = a.filter((x) => Date.now() - x.t >= DELAI_MAX);
       a = a.filter((x) => Date.now() - x.t < DELAI_MAX);
@@ -1382,9 +1410,10 @@
       }
       ecrireAttente(a);
       afficherAttente(a);
-      if (a.length) setTimeout(tick, 5000); else suiviActif = false;
+      if (dernierArrive !== null) { const el = $("r" + dernierArrive); if (el) el.classList.add("pick", "arrive"); }
+      if (a.length) setTimeout(tick, 2000); else suiviActif = false;
     };
-    setTimeout(tick, 5000);
+    setTimeout(tick, 2000); // TICK-47 : vérification toutes les 2 s au lieu de 5
   }
 
   // Petit message en haut de l'écran, 5 secondes maximum
@@ -1502,7 +1531,7 @@
         body: new URLSearchParams({ nom, ville: c.nom, code_insee: c.code_insee, lat: String(c.lat), lng: String(c.lng), token: prof.token_raccourci }).toString()
       });
       const att = lireAttente();
-      att.push({ manuel: true, nom, t: Date.now(), avant: restos.map((r) => r.id) });
+      att.push({ manuel: true, nom, ville: c.nom, t: Date.now(), avant: restos.map((r) => r.id) });
       ecrireAttente(att);
       fermerAjoutManuel();
       suivreAttente();
@@ -2046,6 +2075,8 @@
     const l = e.target.closest(".lk");
     if (l) changerAvis(l.dataset.id, l.dataset.v === "up");
     if (b || l || e.target.closest("a, select, .welcome")) return;
+    const att = e.target.closest(".card.attente");
+    if (att) return ouvrirAttente(att.dataset.att);
     const c = e.target.closest(".card");
     if (c) ouvrirFiche(c.id.slice(1));
   });
@@ -2132,8 +2163,47 @@
     return '<span class="price">' + "€".repeat(n) + '<span class="off">' + "€".repeat(4 - n) + "</span></span>";
   }
 
+  // TICK-47 : une carte « en préparation » par reel ou ajout manuel en attente
+  function styleBarre(x) {
+    const d = x.manuel ? 10 : 15; // secondes estimées, d'après la mesure TICK-113
+    const ecoule = Math.max(0, (Date.now() - x.t) / 1000);
+    return "animation-duration:" + d + "s;animation-delay:-" + Math.min(ecoule, d).toFixed(1) + "s";
+  }
+  function ouvrirAttente(t) {
+    const x = lireAttente().find((y) => String(y.t) === String(t));
+    if (!x) return;
+    const s = Math.round((Date.now() - x.t) / 1000);
+    $("att-nom").textContent = x.manuel ? x.nom : "Nom pas encore trouvé";
+    $("att-nom").classList.toggle("inconnu", !x.manuel);
+    $("att-info").textContent = (x.manuel ? (x.ville ? x.ville + " · " : "") + "recherche sur Google Maps" : "Lecture du reel, puis vérif sur Google Maps") + " · envoyé il y a " + s + " s";
+    $("att-i").setAttribute("style", styleBarre(x));
+    $("att-ig").classList.toggle("hidden", !x.lien);
+    if (x.lien) $("att-ig").href = x.lien;
+    $("bs-attente").dataset.t = String(x.t);
+    montrer("bs-attente", true);
+  }
+  $("att-x").onclick = () => montrer("bs-attente", false);
+  $("bs-attente").addEventListener("click", (e) => { if (e.target === $("bs-attente")) montrer("bs-attente", false); });
+
+  function cartesAttente() {
+    return lireAttente().map((x) => {
+      return (
+        '<article class="card compact attente" aria-busy="true" data-att="' + x.t + '">' +
+          '<div class="r-ico" aria-hidden="true"></div>' +
+          '<div class="c-body">' +
+            '<div class="name">' + (x.manuel ? esc(x.nom) : "Nouveau resto") + "</div>" +
+            '<div class="meta">' + (x.manuel ? "Recherche sur Google Maps…" : "Lecture du reel…") + "</div>" +
+            '<div class="att-barre" aria-hidden="true"><i style="' + styleBarre(x) + '"></i></div>' +
+          "</div>" +
+          '<span class="chev" aria-hidden="true">›</span>' +
+        "</article>"
+      );
+    }).join("");
+  }
+
   function render() {
     const items = filtered();
+    const fantomes = cartesAttente();
     $("count").textContent = items.length + " resto" + (items.length > 1 ? "s" : "");
     $("hd-n").textContent = restos.length + (restos.length > 1 ? " restos" : " resto");
     $("bar").classList.toggle("hidden", !(state.q || nbFiltres()));
@@ -2142,6 +2212,7 @@
     const vide = !restos.length;
     $("random").disabled = vide;
     $("insta").classList.toggle("big", vide);
+    if (vide && fantomes) { list.innerHTML = fantomes; return; }
     if (vide) {
       const etape3 = estIphone
         ? 'Choisis <strong>N!che</strong> tout en bas de la feuille de partage<br><button class="linkbtn" id="welcome-raccourci" type="button">Pas de N!che dans la liste ? Installer le raccourci</button>'
@@ -2164,10 +2235,10 @@
       return;
     }
     if (!items.length) {
-      list.innerHTML = '<div class="empty">Aucun resto ne correspond. Essaie d\'enlever un filtre.</div>';
+      list.innerHTML = fantomes + '<div class="empty">Aucun resto ne correspond. Essaie d\'enlever un filtre.</div>';
       return;
     }
-    list.innerHTML = items.map((r) => {
+    list.innerHTML = fantomes + items.map((r) => {
       // TICK-53 : case « to do ☐ » / « done ✓ » qu'on touche pour changer le statut
       const fait = estDone(r);
       const statut =
