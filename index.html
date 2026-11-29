@@ -467,9 +467,7 @@
   #ls-tab-s .nb { margin-left: 6px; font-size: 13px; color: var(--muted); font-weight: 600; }
   /* TICK-40 : fiche d'un resto d'un pote (lecture seule) */
   .fiche.au-dessus { z-index: 47; }
-  .fp-ajout { min-height: 54px; border-radius: 16px; border: 0; background: var(--accent); color: #fff; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
-  .fp-ajout.fait { background: var(--chip); color: var(--ink); }
-  .fp-ajout:disabled { opacity: .6; }
+  .fiche-plus { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 12px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--card); color: var(--ink); font-size: 16px; font-weight: 700; letter-spacing: 1px; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,.12); }
   .fp-note { font-size: 13px; color: var(--muted); text-align: center; margin: -6px 0 0; }
   .t-btn { border: 0; background: none; padding: 0; margin: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
   .lv-titre-l { display: flex; align-items: center; gap: 12px; width: 100%; }
@@ -906,6 +904,7 @@
 <div class="fiche hidden" id="fiche" role="dialog" aria-modal="true" aria-labelledby="fiche-nom">
   <div class="fiche-hero" id="fiche-hero">
     <button type="button" class="fiche-back" id="fiche-back" aria-label="Retour à la liste">←</button>
+    <button type="button" class="fiche-plus hidden" id="fiche-plus" aria-label="Plus d'options" aria-haspopup="dialog" aria-controls="bs-fiche-plus">•••</button>
     <div class="fiche-icone" id="fiche-icone" aria-hidden="true"></div>
   </div>
   <div class="fiche-body" id="fiche-body"></div>
@@ -1105,6 +1104,14 @@
     <button type="button" class="plus-opt" id="plus-liste"><span class="plus-ico" aria-hidden="true">🛎️</span><span><b>Une nouvelle liste</b><small>Façon playlist, à garder ou à partager</small></span></button>
   </div>
 </div>
+<div class="bs-bg hidden" id="bs-fiche-plus" role="dialog" aria-modal="true" aria-labelledby="bs-fiche-plus-t" style="z-index:60">
+  <div class="bs">
+    <div class="bs-head"><h2 id="bs-fiche-plus-t">Ce resto</h2><button type="button" class="draw-close" id="fiche-plus-x" aria-label="Fermer">✕</button></div>
+    <button type="button" class="plus-opt" id="fiche-plus-ajout"><span class="plus-ico" aria-hidden="true">＋</span><span><b>Ajouter à mes restos</b><small>Il arrive dans tes to do</small></span></button>
+    <button type="button" class="plus-opt" id="fiche-plus-compte"><span class="plus-ico" aria-hidden="true" id="fiche-plus-av">?</span><span><b id="fiche-plus-compte-t">Voir son compte</b><small>Ses listes publiques, ses abonnés</small></span></button>
+    <button type="button" class="plus-opt" id="fiche-plus-partager"><span class="plus-ico" aria-hidden="true">📤</span><span><b>Partager</b><small>Envoie l'adresse à un pote</small></span></button>
+  </div>
+</div>
 <div class="bs-bg hidden" id="bs-pub-plus" role="dialog" aria-modal="true" aria-labelledby="bs-pub-plus-t" style="z-index:60">
   <div class="bs">
     <div class="bs-head"><h2 id="bs-pub-plus-t">Cette liste</h2><button type="button" class="draw-close" id="pub-plus-x" aria-label="Fermer">✕</button></div>
@@ -1189,6 +1196,7 @@
       "bs-plus": () => montrer("bs-plus", false), "bs-reglages": () => montrer("bs-reglages", false),
       "pg-public": () => fermerPublique(),
       "bs-pub-plus": () => montrer("bs-pub-plus", false),
+      "bs-fiche-plus": () => montrer("bs-fiche-plus", false),
       "bs-relations": () => montrer("bs-relations", false),
       "sheet-envoye": () => montrer("sheet-envoye", false),
       "bs-testes": () => repondreTestes(false),
@@ -2414,10 +2422,10 @@
         "</div>" +
         '<span class="avis-note">Tu peux liker sans l\'avoir testé (et inversement). Touche à nouveau pour retirer ton avis.</span>' +
       "</section>" +
-      (trouver(r.id)
-        ? '<button type="button" class="linkbtn fiche-retirer" data-retirer="' + esc(r.id) + '">Retirer de mes restos</button>'
-        : '<button type="button" class="fp-ajout" id="fp-ajout">＋ Ajouter à mes restos</button>') +
+      (trouver(r.id) ? '<button type="button" class="linkbtn fiche-retirer" data-retirer="' + esc(r.id) + '">Retirer de mes restos</button>' : "") +
       (r.auteur ? '<p class="fp-note">Repéré chez @' + esc(r.auteur) + "</p>" : "");
+    // TICK-40 : ••• seulement pour un resto venu d'un pote
+    $("fiche-plus").classList.toggle("hidden", !(fantome && String(fantome.id) === String(r.id)));
   }
   function afficherFiche(id) {
     const r = ficheResto(id);
@@ -2436,6 +2444,7 @@
     ficheId = null;
     $("fiche").classList.add("hidden");
     $("fiche").classList.remove("au-dessus");
+    fantome = null; $("fiche-plus").classList.add("hidden");
     document.body.style.overflow = "";
     const el = $("r" + id);
     if (el) el.scrollIntoView({ block: "center" });
@@ -2461,7 +2470,6 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && ficheId !== null && $("draw").classList.contains("hidden")) fermerFiche(); });
   $("fiche").addEventListener("click", async (e) => {
     if (ficheId !== null && !trouver(ficheId) && fantome) {
-      if (e.target.closest("#fp-ajout")) return adopterFantome("to do");
       if (e.target.closest(".st-btn")) return adopterFantome("done");
       const lk = e.target.closest(".lk-big");
       if (lk) return adopterFantome("to do", lk.dataset.v === "up");
@@ -2796,12 +2804,12 @@
   // ===== TICK-40 : resto d'un pote = la fiche normale =====
   // Ouverte depuis ses restos testés ou une de ses listes. On ne reprend que les infos du catalogue :
   // jamais son like, son statut ni ses dates. Mon premier geste (to do / done, 👍 / 👎, liste, Ajouter) l'ajoute à MES restos.
-  function ouvrirRestoPote(r, auteur) {
+  function ouvrirRestoPote(r, auteur, uid) {
     if (!r || !currentUser) return;
     const id = r.id != null ? r.id : r.resto_id;
     if (id == null) return;
     const ch = ["nom", "zone", "ville", "cuisine", "categories", "description", "adresse", "lien_maps", "lien_instagram"];
-    fantome = { id, auteur: auteur || "" };
+    fantome = { id, auteur: auteur || "", auteurUid: uid || null };
     ch.forEach((k) => { if (r[k] != null) fantome[k] = r[k]; });
     if (!Array.isArray(fantome.categories)) delete fantome.categories;
     $("fiche").classList.add("au-dessus");
@@ -2823,10 +2831,53 @@
     await load(true);
     enAdoption = false;
     rafraichir();
-    toast((ligne.statut === "done" ? "Ajouté en done ✅ " : "Ajouté à tes to do ✅ ") + r.nom);
+    toast((ligne.statut === "done" ? "Ajouté à tes restos en done ✅" : "Ajouté à tes restos ✅"), { label: "＋ Liste", fn: () => ouvrirAjout(r.id) });
     return true;
   }
   let enAdoption = false;
+  $("fiche-plus").onclick = () => {
+    const r = fantome; if (!r) return;
+    montrer("fiche-plus-ajout", !trouver(r.id));
+    montrer("fiche-plus-compte", !!(r.auteur && r.auteurUid));
+    $("fiche-plus-av").textContent = ((r.auteur || "?").trim()[0] || "?").toUpperCase();
+    $("fiche-plus-compte-t").textContent = "Voir le compte de @" + r.auteur;
+    montrer("bs-fiche-plus", true);
+  };
+  $("fiche-plus-x").onclick = () => montrer("bs-fiche-plus", false);
+  $("bs-fiche-plus").addEventListener("click", (e) => {
+    if (e.target === $("bs-fiche-plus")) return montrer("bs-fiche-plus", false);
+    const r = fantome; if (!r) return;
+    if (e.target.closest("#fiche-plus-ajout")) { montrer("bs-fiche-plus", false); adopterFantome("to do"); }
+    if (e.target.closest("#fiche-plus-partager")) { montrer("bs-fiche-plus", false); setTimeout(() => partagerResto(r), 250); }
+    if (e.target.closest("#fiche-plus-compte")) { montrer("bs-fiche-plus", false); setTimeout(() => voirCompteDepuisFiche(r.auteurUid, r.auteur), 250); }
+  });
+  async function partagerResto(r) {
+    const url = r.lien_maps || "";
+    const texte = r.nom + (r.zone || r.ville ? " (" + (r.zone || r.ville) + ")" : "") + ", repéré sur N!che 🍽️";
+    try {
+      if (navigator.share) { await navigator.share(url ? { title: r.nom, text: texte, url } : { title: r.nom, text: texte }); return; }
+    } catch (e) { if (e && e.name === "AbortError") return; }
+    const tout = texte + (url ? " " + url : "");
+    try { await navigator.clipboard.writeText(tout); toast("Copié 📋"); }
+    catch (e) { prompt("Copie ce texte :", tout); }
+  }
+  // Ferme la fiche, puis ouvre le profil (en passant par la liste ouverte si besoin)
+  function voirCompteDepuisFiche(uid, pseudo) {
+    if (!uid) return;
+    fermerFiche();
+    setTimeout(() => {
+      if (!$("pg-public").classList.contains("hidden") && pubCourante && pubCourante.uid === uid) return voirAuteurPub();
+      const b = Object.assign({}, history.state || {}); delete b.ov;
+      if (b.ami === uid) return; // déjà sur son profil
+      amiAffiche = null;
+      const st = Object.assign({}, b, { ami: uid, pseudo, d: profondeur(b) + 1 });
+      if (!st.listes && !st.onglet) st.onglet = "explorer";
+      delete st.liste;
+      history.pushState(st, "", location.pathname);
+      etatPages(st);
+      $("pg-ami").scrollTop = 0;
+    }, 300);
+  }
 
   // --- Page d'une liste (lecture / modification)
   function itemHtml(r, i, n, edit, classe) {
@@ -3260,7 +3311,7 @@
     if (h) basculerSuiviListe(Number(h.dataset.coeur), (h.getAttribute("aria-label") || "").replace(/^(Ne plus suivre|Suivre) /, ""));
     if (e.target.closest("#pub-auteur")) voirAuteurPub();
     const rp = e.target.closest("[data-rp]");
-    if (rp) ouvrirRestoPote(pubRestos[Number(rp.dataset.rp)], pubCourante && pubCourante.auteur);
+    if (rp) ouvrirRestoPote(pubRestos[Number(rp.dataset.rp)], pubCourante && pubCourante.auteur, pubCourante && pubCourante.uid);
     if (e.target.closest("#pub-plus") && pubCourante) {
       $("pub-plus-av").textContent = ((pubCourante.auteur || "?").trim()[0] || "?").toUpperCase();
       $("pub-plus-compte-t").textContent = "Voir le compte de @" + pubCourante.auteur;
@@ -3489,7 +3540,7 @@
     if (e.target.closest("#ami-retour")) { history.back(); return; }
     if (e.target.closest("#ami-suivre")) { basculerSuivi(e.target.closest("#ami-suivre").dataset.uid); return; }
     const rt = e.target.closest("[data-rt]");
-    if (rt) { ouvrirRestoPote(amiTestes[Number(rt.dataset.rt)], pseudoAmi()); return; }
+    if (rt) { ouvrirRestoPote(amiTestes[Number(rt.dataset.rt)], pseudoAmi(), amiAffiche); return; }
     const h = e.target.closest("[data-coeur]");
     if (h) { basculerSuiviListe(Number(h.dataset.coeur), (h.getAttribute("aria-label") || "").replace(/^(Ne plus suivre|Suivre) /, "")); return; }
     const c = e.target.closest("[data-code]");
