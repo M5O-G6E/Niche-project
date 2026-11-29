@@ -465,7 +465,11 @@
   .ls-vide-s { display: grid; gap: 12px; justify-items: center; text-align: center; padding: 18px 8px; color: var(--muted); font-size: 14px; }
   .ls-vide-s button { min-height: 44px; padding: 0 20px; border-radius: 999px; border: 0; background: var(--accent); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
   #ls-tab-s .nb { margin-left: 6px; font-size: 13px; color: var(--muted); font-weight: 600; }
+  .lv-titre-l { display: flex; align-items: center; gap: 12px; width: 100%; }
+  .lv-titre-l h1 { flex: 0 1 auto; min-width: 0; }
+  .pub-coeur { flex: none; font-size: 22px; }
   .pub-coeur[aria-pressed="true"] { color: var(--accent); }
+  .pub-auteur { border: 0; background: none; padding: 6px 2px; margin: -6px -2px; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   .top-n { color: var(--accent); }
   .ls-card .t b .top-n { color: var(--accent); font-size: inherit; }
   .lv-titre { margin: 4px 0 0; font-family: Fraunces, Georgia, serif; font-weight: 800; font-size: 28px; line-height: 1.1; letter-spacing: -.5px; overflow-wrap: anywhere; }
@@ -1094,6 +1098,13 @@
     <button type="button" class="plus-opt" id="plus-liste"><span class="plus-ico" aria-hidden="true">🛎️</span><span><b>Une nouvelle liste</b><small>Façon playlist, à garder ou à partager</small></span></button>
   </div>
 </div>
+<div class="bs-bg hidden" id="bs-pub-plus" role="dialog" aria-modal="true" aria-labelledby="bs-pub-plus-t" style="z-index:60">
+  <div class="bs">
+    <div class="bs-head"><h2 id="bs-pub-plus-t">Cette liste</h2><button type="button" class="draw-close" id="pub-plus-x" aria-label="Fermer">✕</button></div>
+    <button type="button" class="plus-opt" id="pub-plus-compte"><span class="plus-ico" aria-hidden="true" id="pub-plus-av">?</span><span><b id="pub-plus-compte-t">Voir son compte</b><small>Ses listes publiques, ses abonnés</small></span></button>
+    <button type="button" class="plus-opt" id="pub-plus-partager"><span class="plus-ico" aria-hidden="true">📤</span><span><b>Partager la liste</b><small>Envoie le lien à un pote</small></span></button>
+  </div>
+</div>
 <div class="bs-bg hidden" id="bs-reglages" role="dialog" aria-modal="true" aria-labelledby="bs-reglages-t">
   <div class="bs">
     <div class="bs-head"><h2 id="bs-reglages-t">Réglages</h2><button type="button" class="draw-close" id="rg-x" aria-label="Fermer">✕</button></div>
@@ -1170,6 +1181,7 @@
       "sheet-raccourci": () => fermerRaccourci(),
       "bs-plus": () => montrer("bs-plus", false), "bs-reglages": () => montrer("bs-reglages", false),
       "pg-public": () => fermerPublique(),
+      "bs-pub-plus": () => montrer("bs-pub-plus", false),
       "bs-relations": () => montrer("bs-relations", false),
       "sheet-envoye": () => montrer("sheet-envoye", false),
       "bs-testes": () => repondreTestes(false),
@@ -2558,7 +2570,8 @@
       '<div class="lv-voile" style="background:' + (voile || "none") + '"></div>' +
       '<div class="lv-hero-top">' + (o.gauche || "<span></span>") + (o.droite || "") + "</div>" +
       '<div class="lv-hero-txt">' + (o.tag ? '<span class="tag">' + o.tag + "</span>" : "") +
-      '<h1 id="' + o.idTitre + '">' + o.titre + '</h1><span class="inf">' + o.info + "</span></div></div>";
+      (o.apresTitre ? '<div class="lv-titre-l"><h1 id="' + o.idTitre + '">' + o.titre + "</h1>" + o.apresTitre + "</div>" : '<h1 id="' + o.idTitre + '">' + o.titre + "</h1>") +
+      '<span class="inf">' + o.info + "</span></div></div>";
   }
   const teintes = new Map();
   function teinterHero(racine) {
@@ -3134,6 +3147,7 @@
     afficherListePublique(code);
   })();
   let pubReq = 0;
+  let pubCourante = null; // liste ouverte dans pg-public : { code, titre, auteur, uid, classement, n }
   async function afficherListePublique(code) {
     montrer("pg-public", true);
     document.body.style.overflow = "hidden";
@@ -3147,6 +3161,7 @@
     ]);
     if (req !== pubReq) return; // un chargement plus récent a pris la main
     const autre = info && info.data && currentUser && info.data.user_id !== currentUser.id ? info.data : null;
+    pubCourante = data ? { code, titre: data.titre, auteur: data.auteur || "", uid: autre ? autre.user_id : null, classement: data.classement, n: (data.restos || []).length } : null;
     if (error || !data) {
       $("pub").innerHTML = '<div class="pg-top"><button type="button" class="rond" id="pub-x" aria-label="Fermer">✕</button></div><p class="ls-vide">Cette liste n\'existe pas ou n\'est plus publique.</p>';
     } else {
@@ -3155,9 +3170,10 @@
         heroHtml(data, data.restos, {
           idTitre: "pub-titre", titre: esc(data.titre),
           tag: data.classement ? "🏆 Top " + n : "",
-          info: pluriel(n) + (data.auteur ? " · par " + esc(data.auteur) : ""),
+          info: pluriel(n) + (data.auteur ? " · par " + (autre ? '<button type="button" class="pub-auteur" id="pub-auteur">@' + esc(data.auteur) + "</button>" : esc(data.auteur)) : ""),
           gauche: '<button type="button" class="verre rondv" id="pub-x" aria-label="Fermer">✕</button>',
-          droite: autre ? '<button type="button" class="verre rondv pub-coeur" data-coeur="' + autre.id + '" aria-pressed="false" aria-label="Suivre ' + esc(data.titre) + '">♡&#xFE0E;</button>' : "",
+          droite: autre ? '<button type="button" class="verre rondv" id="pub-plus" aria-label="Plus d\'options" aria-haspopup="dialog" aria-controls="bs-pub-plus">•••</button>' : "",
+          apresTitre: autre ? '<button type="button" class="verre rondv pub-coeur" data-coeur="' + autre.id + '" aria-pressed="false" aria-label="Suivre ' + esc(data.titre) + '">♡&#xFE0E;</button>' : "",
         }) +
         '<ol class="lv-items">' + data.restos.map((r, i) => {
           const k = typeCuisine(r);
@@ -3180,7 +3196,46 @@
     if (e.target.closest("#pub-x") || e.target.closest("#pub-go")) fermerPublique();
     const h = e.target.closest("[data-coeur]");
     if (h) basculerSuiviListe(Number(h.dataset.coeur), (h.getAttribute("aria-label") || "").replace(/^(Ne plus suivre|Suivre) /, ""));
+    if (e.target.closest("#pub-auteur")) voirAuteurPub();
+    if (e.target.closest("#pub-plus") && pubCourante) {
+      $("pub-plus-av").textContent = ((pubCourante.auteur || "?").trim()[0] || "?").toUpperCase();
+      $("pub-plus-compte-t").textContent = "Voir le compte de @" + pubCourante.auteur;
+      montrer("bs-pub-plus", true);
+    }
   });
+  // ••• de la liste ouverte : voir le compte de l'auteur, partager la liste
+  $("pub-plus-x").onclick = () => montrer("bs-pub-plus", false);
+  $("bs-pub-plus").addEventListener("click", (e) => {
+    if (e.target === $("bs-pub-plus")) return montrer("bs-pub-plus", false);
+    if (e.target.closest("#pub-plus-compte")) { montrer("bs-pub-plus", false); setTimeout(voirAuteurPub, 250); }
+    if (e.target.closest("#pub-plus-partager")) { montrer("bs-pub-plus", false); setTimeout(partagerListePub, 250); }
+  });
+  function voirAuteurPub() {
+    const c = pubCourante; if (!c || !c.uid) return;
+    const base = history.state || {};
+    fermerPublique();
+    if (base.ami === c.uid) return; // la liste venait déjà de son profil : on y revient
+    setTimeout(() => {
+      const b = Object.assign({}, history.state || {}); delete b.ov;
+      amiAffiche = null;
+      const st = Object.assign({}, b, { ami: c.uid, pseudo: c.auteur, d: profondeur(b) + 1 });
+      if (!st.listes && !st.onglet) st.onglet = "explorer";
+      delete st.liste;
+      history.pushState(st, "", location.pathname);
+      etatPages(st);
+      $("pg-ami").scrollTop = 0;
+    }, 250);
+  }
+  async function partagerListePub() {
+    const c = pubCourante; if (!c) return;
+    const url = location.origin + location.pathname + "?liste=" + c.code;
+    const titre = (c.classement ? "TOP " + c.n + " " : "") + c.titre;
+    try {
+      if (navigator.share) { await navigator.share({ title: titre + " · N!che", text: "La liste « " + titre + " »" + (c.auteur ? " de @" + c.auteur : "") + " sur N!che 🍽️", url }); return; }
+    } catch (e) { if (e && e.name === "AbortError") return; }
+    try { await navigator.clipboard.writeText(url); toast("Lien copié 📋"); }
+    catch (e) { prompt("Copie ce lien :", url); }
+  }
 
   // ===== TICK-98 : barre d'onglets (Restos · Listes · ＋ · Explorer · Profil) =====
   // Restos = la page de base. Les autres onglets sont des pages par-dessus, une seule étape d'historique :
