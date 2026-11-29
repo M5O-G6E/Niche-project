@@ -682,6 +682,10 @@
   .ami-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 12px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; color: var(--ink); font: inherit; font-size: 16px; font-weight: 600; text-align: left; cursor: pointer; }
   .ami-row .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ami-row .chev { color: var(--muted); font-size: 22px; }
+  /* TICK-38 : photo de profil (sinon l'initiale) */
+  .a-photo { background-size: cover !important; background-position: center !important; color: transparent !important; }
+  button.pf-av { border: 0; padding: 0; cursor: pointer; position: relative; }
+  .pf-av-cam { position: absolute; right: -2px; bottom: -2px; width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: var(--bg); border: 3px solid var(--bg); font-size: 13px; display: flex; align-items: center; justify-content: center; }
   .mini-av { flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font: 800 20px/1 "Baloo 2", system-ui, sans-serif; display: flex; align-items: center; justify-content: center; }
   .ami-suivre-ligne { display: flex; justify-content: center; }
   .pf-admin { display: flex; flex-direction: column; gap: 2px; margin-top: 14px; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-weight: 700; text-decoration: none; }
@@ -1087,7 +1091,8 @@
   <div class="pg-in">
     <div class="pg-top"><span style="flex:1"></span><button type="button" class="rond" id="pf-reglages" aria-label="Réglages" aria-haspopup="dialog" aria-controls="bs-reglages">⚙</button></div>
     <div class="pf-head">
-      <div class="pf-av" id="pf-av" aria-hidden="true">?</div>
+      <button type="button" class="pf-av" id="pf-av" aria-label="Ma photo de profil" aria-haspopup="dialog" aria-controls="bs-photo"><span id="pf-av-l">?</span><span class="pf-av-cam" aria-hidden="true">📷</span></button>
+      <input type="file" id="pf-fichier" accept="image/*" hidden>
       <div class="pf-pseudo" id="pf-pseudo"></div>
     </div>
     <div class="pf-stats" id="pf-stats"></div>
@@ -1102,6 +1107,13 @@
     <a class="plus-opt" id="plus-reel" href="https://www.instagram.com/" target="_blank" rel="noopener"><span class="plus-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg></span><span><b>Chope un reel</b><small>Sur Instagram : Partager, puis N!che</small></span></a>
     <button type="button" class="plus-opt" id="plus-main"><span class="plus-ico" aria-hidden="true">✍️</span><span><b>À la main</b><small>Juste le nom et la ville, sans reel</small></span></button>
     <button type="button" class="plus-opt" id="plus-liste"><span class="plus-ico" aria-hidden="true">🛎️</span><span><b>Une nouvelle liste</b><small>Façon playlist, à garder ou à partager</small></span></button>
+  </div>
+</div>
+<div class="bs-bg hidden" id="bs-photo" role="dialog" aria-modal="true" aria-labelledby="bs-photo-t" style="z-index:60">
+  <div class="bs">
+    <div class="bs-head"><h2 id="bs-photo-t">Ta photo de profil</h2><button type="button" class="draw-close" id="photo-x" aria-label="Fermer">✕</button></div>
+    <button type="button" class="plus-opt" id="photo-choisir"><span class="plus-ico" aria-hidden="true">🖼️</span><span><b id="photo-choisir-t">Choisir une photo</b><small>Recadrée en rond, visible par les comptes N!che</small></span></button>
+    <button type="button" class="plus-opt" id="photo-retirer"><span class="plus-ico" aria-hidden="true">🗑️</span><span><b>Retirer ma photo</b><small>Ton initiale revient</small></span></button>
   </div>
 </div>
 <div class="bs-bg hidden" id="bs-fiche-plus" role="dialog" aria-modal="true" aria-labelledby="bs-fiche-plus-t" style="z-index:60">
@@ -1199,6 +1211,7 @@
       "pg-public": () => fermerPublique(),
       "bs-pub-plus": () => montrer("bs-pub-plus", false),
       "bs-fiche-plus": () => montrer("bs-fiche-plus", false),
+      "bs-photo": () => montrer("bs-photo", false),
       "bs-relations": () => montrer("bs-relations", false),
       "sheet-envoye": () => montrer("sheet-envoye", false),
       "bs-testes": () => repondreTestes(false),
@@ -1795,7 +1808,7 @@
     currentUser = null;
     restos = [];
     mesSuivis.clear(); mesSuivisCharges = false;
-    fantome = null;
+    fantome = null; photos.clear();
     suivies = null; suiviesIds.clear(); suiviesReq++; lsVue = "miennes";
     estAdmin = null; $("pf-admin").classList.add("hidden");
     document.body.classList.add("portal");
@@ -2744,7 +2757,7 @@
     const suivi = suiviesIds.has(l.id);
     return '<div class="ls-card ls-card-c">' +
       '<button type="button" class="ls-ouvrir" data-code="' + esc(l.code_partage) + '"><span class="ls-couv-w">' + couv +
-      (opts.auteur ? '<span class="ls-pastille" aria-hidden="true">' + initiale(l.auteur) + "</span>" : "") + "</span>" +
+      (opts.auteur ? '<span class="ls-pastille" aria-hidden="true" data-av="' + esc(l.user_id || "") + '">' + initiale(l.auteur) + "</span>" : "") + "</span>" +
       '<span class="t"><b>' + nomListe(l, (l.items || []).length) + "</b><span>" +
       (opts.auteur ? "de @" + esc(l.auteur) + " · " + pluriel((l.items || []).length) : opts.sousTitre) + "</span></span></button>" +
       '<button type="button" class="ls-coeur" data-coeur="' + l.id + '" aria-pressed="' + suivi + '" aria-label="' +
@@ -3356,6 +3369,94 @@
     catch (e) { prompt("Copie ce lien :", url); }
   }
 
+  // ===== TICK-38 : photo de profil (table photos_profil, lisible par les comptes connectés, chacun gère la sienne) =====
+  const photos = new Map(); // uid → photo (data URL) ou "" si pas de photo
+  const photosEnCours = new Set();
+  function appliquerPhotos(racine) {
+    (racine || document).querySelectorAll("[data-av]").forEach((el) => {
+      const ph = photos.get(el.dataset.av);
+      if (ph) { el.classList.add("a-photo"); el.style.backgroundImage = 'url("' + ph + '")'; }
+      else if (ph === "") { el.classList.remove("a-photo"); el.style.backgroundImage = ""; }
+    });
+  }
+  async function photosPour(racine) {
+    if (!currentUser) return;
+    const ids = [...new Set([...(racine || document).querySelectorAll("[data-av]")].map((e) => e.dataset.av).filter(Boolean))];
+    const manquants = ids.filter((id) => !photos.has(id) && !photosEnCours.has(id));
+    appliquerPhotos(racine);
+    if (!manquants.length) return;
+    manquants.forEach((id) => photosEnCours.add(id));
+    const { data, error } = await sb.from("photos_profil").select("user_id, photo").in("user_id", manquants);
+    manquants.forEach((id) => photosEnCours.delete(id));
+    if (error) { console.warn("photos_profil", error); return; }
+    manquants.forEach((id) => photos.set(id, ""));
+    (data || []).forEach((x) => { if (photoOk(x.photo)) photos.set(x.user_id, x.photo); });
+    appliquerPhotos();
+  }
+  // Tout avatar affiché (Explorer, profil d'un pote, Tes potes, listes suivies…) reçoit sa photo dès qu'elle est connue
+  let photosPrevu = false;
+  new MutationObserver(() => {
+    if (photosPrevu) return;
+    photosPrevu = true;
+    setTimeout(() => { photosPrevu = false; photosPour(document); }, 50);
+  }).observe(document.body, { childList: true, subtree: true });
+  // Réduit la photo dans le téléphone : carré 256 px recadré au centre, JPEG
+  function reduireAvatar(file) {
+    return new Promise((ok, ko) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        for (const [L, q] of [[256, 0.8], [256, 0.65], [192, 0.6]]) {
+          const c = Math.min(img.naturalWidth, img.naturalHeight);
+          const cv = document.createElement("canvas"); cv.width = L; cv.height = L;
+          const ctx = cv.getContext("2d");
+          ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, L, L);
+          ctx.drawImage(img, (img.naturalWidth - c) / 2, (img.naturalHeight - c) / 2, c, c, 0, 0, L, L);
+          const data = cv.toDataURL("image/jpeg", q);
+          if (photoOk(data) && data.length <= 58000) return ok(data);
+        }
+        ko(new Error("trop lourde"));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); ko(new Error("format")); };
+      img.src = url;
+    });
+  }
+  $("pf-av").onclick = () => {
+    const a = currentUser && photos.get(currentUser.id);
+    $("photo-choisir-t").textContent = a ? "Changer de photo" : "Choisir une photo";
+    montrer("photo-retirer", !!a);
+    montrer("bs-photo", true);
+  };
+  $("photo-x").onclick = () => montrer("bs-photo", false);
+  $("bs-photo").addEventListener("click", (e) => {
+    if (e.target === $("bs-photo")) return montrer("bs-photo", false);
+    if (e.target.closest("#photo-choisir")) { $("pf-fichier").value = ""; $("pf-fichier").click(); }
+    if (e.target.closest("#photo-retirer")) retirerPhotoProfil();
+  });
+  $("pf-fichier").onchange = async () => {
+    const f = $("pf-fichier").files && $("pf-fichier").files[0];
+    montrer("bs-photo", false);
+    if (!f || !currentUser) return;
+    let data;
+    try { data = await reduireAvatar(f); }
+    catch (err) { toast(err.message === "format" ? "Ce fichier n'est pas une photo lisible" : "Photo trop lourde, essaie-en une autre"); return; }
+    const { error } = await sb.from("photos_profil").upsert({ user_id: currentUser.id, photo: data, modifie_le: new Date().toISOString() }, { onConflict: "user_id" });
+    if (error) { console.warn("photos_profil", error); toast("Oups, la photo n'est pas passée. Réessaie."); return; }
+    photos.set(currentUser.id, data);
+    appliquerPhotos();
+    toast("Photo de profil à jour 📸");
+  };
+  async function retirerPhotoProfil() {
+    montrer("bs-photo", false);
+    if (!currentUser) return;
+    const { error } = await sb.from("photos_profil").delete().eq("user_id", currentUser.id);
+    if (error) { console.warn("photos_profil", error); toast("Oups, la photo n'a pas pu être retirée."); return; }
+    photos.set(currentUser.id, "");
+    appliquerPhotos();
+    toast("Photo retirée");
+  }
+
   // ===== TICK-106 : après un retour (balayage iPhone compris), on force Safari à redessiner les pages ouvertes =====
   function redessinerPages() {
     const visibles = [...document.querySelectorAll(".pg, .fiche")].filter((p) => !p.classList.contains("hidden"));
@@ -3429,7 +3530,9 @@
   // --- Profil (sans social pour l'instant : TICK-38)
   function renderProfil() {
     $("pf-pseudo").textContent = $("who").textContent;
-    $("pf-av").textContent = $("menu-av").textContent;
+    $("pf-av-l").textContent = $("menu-av").textContent;
+    $("pf-av").dataset.av = currentUser ? currentUser.id : "";
+    photosPour($("pg-profil"));
     const stat = (n, l) => "<div><b>" + n + "</b>" + l + "</div>";
     $("pf-stats").innerHTML = stat(restos.length, "restos") + stat(restos.filter(estDone).length, "testés") + stat(listes.length, listes.length > 1 ? "listes" : "liste");
     $("pf-stats2").innerHTML = stat("…", "abonnés") + stat("…", "abonnements");
@@ -3496,7 +3599,7 @@
     await chargerMesSuivis();
     if (q !== exDerniere) return;
     $("ex-res").innerHTML = data.map((p) =>
-      '<button type="button" class="ami-row" data-ami="' + esc(p.id) + '" data-pseudo="' + esc(p.pseudo) + '"><span class="mini-av" aria-hidden="true">' + initiale(p.pseudo) + '</span><span class="t">@' + esc(p.pseudo) + "</span>" +
+      '<button type="button" class="ami-row" data-ami="' + esc(p.id) + '" data-pseudo="' + esc(p.pseudo) + '"><span class="mini-av" aria-hidden="true" data-av="' + esc(p.id) + '">' + initiale(p.pseudo) + '</span><span class="t">@' + esc(p.pseudo) + "</span>" +
       (mesSuivis.has(p.id) ? '<span class="tag-suivi">Suivi</span>' : "") + '<span class="chev" aria-hidden="true">›</span></button>'
     ).join("");
   }
@@ -3517,7 +3620,7 @@
     amiAffiche = uid; delete $("ami").dataset.ok;
     const p = esc(pseudo || "");
     const tete = '<div class="pg-top"><button type="button" class="rond" id="ami-retour" aria-label="Retour">‹</button></div>' +
-      '<div class="pf-head"><div class="pf-av" aria-hidden="true">' + initiale(pseudo) + '</div><div class="pf-pseudo" id="ami-pseudo">@' + p + "</div></div>";
+      '<div class="pf-head"><div class="pf-av" aria-hidden="true" data-av="' + esc(uid) + '">' + initiale(pseudo) + '</div><div class="pf-pseudo" id="ami-pseudo">@' + p + "</div></div>";
     $("ami").innerHTML = tete + '<p class="ls-vide">Chargement…</p>';
     if (suivies === null) chargerSuivies(); // pour savoir quelles listes ont déjà leur ♥
     const [ls, rt, ab, cp] = await Promise.all([
@@ -3598,8 +3701,8 @@
     const oui = !!(monProfil && monProfil.montrer_testes);
     $("rg-testes").setAttribute("aria-checked", String(oui));
     $("pf-encart").innerHTML = oui
-      ? "<b>Visible par tes potes :</b> ton pseudo, tes listes publiques et tes restos testés (dans Explorer). Ton répertoire, tes to do, tes likes et tes listes privées restent privés."
-      : "<b>Visible par tes potes :</b> ton pseudo et tes listes publiques (dans Explorer). Tes restos testés, ton répertoire, tes to do, tes likes et tes listes privées restent privés.";
+      ? "<b>Visible par tes potes :</b> ton pseudo, ta photo, tes listes publiques et tes restos testés (dans Explorer). Ton répertoire, tes to do, tes likes et tes listes privées restent privés."
+      : "<b>Visible par tes potes :</b> ton pseudo, ta photo et tes listes publiques (dans Explorer). Tes restos testés, ton répertoire, tes to do, tes likes et tes listes privées restent privés.";
   }
   function uneFenetreOuverte() {
     return [...document.querySelectorAll(".bs-bg, .sheet-bg, .draw-bg, .flt-bg, .menu-bg")].some((e) => !e.classList.contains("hidden"));
@@ -3702,7 +3805,7 @@
     $("rel-liste").innerHTML = liste.map((x) => {
       const suivi = mesSuivis.has(x.id);
       const libelle = suivi ? "Suivi ✓" : relOnglet === "abonnes" ? "Suivre aussi" : "Suivre";
-      return '<div class="rel-row"><span class="mini-av" aria-hidden="true">' + initiale(x.pseudo) + '</span>' +
+      return '<div class="rel-row"><span class="mini-av" aria-hidden="true" data-av="' + esc(x.id) + '">' + initiale(x.pseudo) + '</span>' +
         '<button type="button" class="t" data-voir="' + esc(x.id) + '" data-pseudo="' + esc(x.pseudo) + '">@' + esc(x.pseudo) + "</button>" +
         '<button type="button" class="ami-suivre' + (suivi ? " suivi" : "") + '" data-suivre="' + esc(x.id) + '" aria-pressed="' + suivi + '">' + libelle + "</button></div>";
     }).join("");
