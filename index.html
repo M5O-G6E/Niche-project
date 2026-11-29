@@ -466,7 +466,7 @@
   .ls-vide-s button { min-height: 44px; padding: 0 20px; border-radius: 999px; border: 0; background: var(--accent); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
   #ls-tab-s .nb { margin-left: 6px; font-size: 13px; color: var(--muted); font-weight: 600; }
   /* TICK-40 : fiche d'un resto d'un pote (lecture seule) */
-  .fiche.fiche-pote, .fiche.au-dessus { z-index: 47; }
+  .fiche.au-dessus { z-index: 47; }
   .fp-ajout { min-height: 54px; border-radius: 16px; border: 0; background: var(--accent); color: #fff; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
   .fp-ajout.fait { background: var(--chip); color: var(--ink); }
   .fp-ajout:disabled { opacity: .6; }
@@ -1105,13 +1105,6 @@
     <button type="button" class="plus-opt" id="plus-liste"><span class="plus-ico" aria-hidden="true">🛎️</span><span><b>Une nouvelle liste</b><small>Façon playlist, à garder ou à partager</small></span></button>
   </div>
 </div>
-<div class="fiche fiche-pote hidden" id="fiche-pote" role="dialog" aria-modal="true" aria-labelledby="fp-nom">
-  <div class="fiche-hero" id="fp-hero">
-    <button type="button" class="fiche-back" id="fp-back" aria-label="Retour">←</button>
-    <div class="fiche-icone" id="fp-icone" aria-hidden="true"></div>
-  </div>
-  <div class="fiche-body" id="fp-body"></div>
-</div>
 <div class="bs-bg hidden" id="bs-pub-plus" role="dialog" aria-modal="true" aria-labelledby="bs-pub-plus-t" style="z-index:60">
   <div class="bs">
     <div class="bs-head"><h2 id="bs-pub-plus-t">Cette liste</h2><button type="button" class="draw-close" id="pub-plus-x" aria-label="Fermer">✕</button></div>
@@ -1196,7 +1189,6 @@
       "bs-plus": () => montrer("bs-plus", false), "bs-reglages": () => montrer("bs-reglages", false),
       "pg-public": () => fermerPublique(),
       "bs-pub-plus": () => montrer("bs-pub-plus", false),
-      "fiche-pote": () => fermerFichePote(),
       "bs-relations": () => montrer("bs-relations", false),
       "sheet-envoye": () => montrer("sheet-envoye", false),
       "bs-testes": () => repondreTestes(false),
@@ -1793,6 +1785,7 @@
     currentUser = null;
     restos = [];
     mesSuivis.clear(); mesSuivisCharges = false;
+    fantome = null;
     suivies = null; suiviesIds.clear(); suiviesReq++; lsVue = "miennes";
     estAdmin = null; $("pf-admin").classList.add("hidden");
     document.body.classList.add("portal");
@@ -2378,9 +2371,11 @@
   // ===== TICK-76 : page fiche resto (variante C) =====
   let ficheId = null;
   function trouver(id) { return restos.find((x) => String(x.id) === String(id)); }
+  let fantome = null; // TICK-40 : resto d'un pote affiché dans la fiche, pas encore dans mes restos
+  function ficheResto(id) { return trouver(id) || (fantome && String(fantome.id) === String(id) ? fantome : null); }
   function rafraichir() {
     render();
-    if (ficheId !== null) { const r = trouver(ficheId); if (r) renderFiche(r); }
+    if (ficheId !== null) { const r = ficheResto(ficheId); if (r) renderFiche(r); }
   }
   function renderFiche(r) {
     const k = typeCuisine(r);
@@ -2419,10 +2414,13 @@
         "</div>" +
         '<span class="avis-note">Tu peux liker sans l\'avoir testé (et inversement). Touche à nouveau pour retirer ton avis.</span>' +
       "</section>" +
-      '<button type="button" class="linkbtn fiche-retirer" data-retirer="' + esc(r.id) + '">Retirer de mes restos</button>';
+      (trouver(r.id)
+        ? '<button type="button" class="linkbtn fiche-retirer" data-retirer="' + esc(r.id) + '">Retirer de mes restos</button>'
+        : '<button type="button" class="fp-ajout" id="fp-ajout">＋ Ajouter à mes restos</button>') +
+      (r.auteur ? '<p class="fp-note">Repéré chez @' + esc(r.auteur) + "</p>" : "");
   }
   function afficherFiche(id) {
-    const r = trouver(id);
+    const r = ficheResto(id);
     if (!r) return false;
     ficheId = r.id;
     renderFiche(r);
@@ -2461,7 +2459,16 @@
   });
   $("fiche-back").onclick = fermerFiche;
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && ficheId !== null && $("draw").classList.contains("hidden")) fermerFiche(); });
-  $("fiche").addEventListener("click", (e) => {
+  $("fiche").addEventListener("click", async (e) => {
+    if (ficheId !== null && !trouver(ficheId) && fantome) {
+      if (e.target.closest("#fp-ajout")) return adopterFantome("to do");
+      if (e.target.closest(".st-btn")) return adopterFantome("done");
+      const lk = e.target.closest(".lk-big");
+      if (lk) return adopterFantome("to do", lk.dataset.v === "up");
+      const fl = e.target.closest(".fiche-liste");
+      if (fl) { if (await adopterFantome("to do")) ouvrirAjout(fl.dataset.id); return; }
+      return;
+    }
     const x = e.target.closest("[data-retirer]");
     if (x) return retirerResto(x.dataset.retirer);
     const b = e.target.closest(".st-btn");
@@ -2786,81 +2793,40 @@
     if (o) afficherListePublique(o.dataset.code);
   });
 
-  // ===== TICK-40 : fiche d'un resto d'un pote (lecture seule) =====
-  // Ouverte depuis ses restos testés ou une de ses listes. Jamais son like ni ses dates.
-  // Si le resto est déjà dans mes restos : ma fiche normale s'ouvre à la place.
-  let fpResto = null;
+  // ===== TICK-40 : resto d'un pote = la fiche normale =====
+  // Ouverte depuis ses restos testés ou une de ses listes. On ne reprend que les infos du catalogue :
+  // jamais son like, son statut ni ses dates. Mon premier geste (to do / done, 👍 / 👎, liste, Ajouter) l'ajoute à MES restos.
   function ouvrirRestoPote(r, auteur) {
     if (!r || !currentUser) return;
     const id = r.id != null ? r.id : r.resto_id;
     if (id == null) return;
-    if (trouver(id)) { // déjà chez moi
-      $("fiche").classList.add("au-dessus");
-      ouvrirFiche(id);
-      return;
-    }
-    fpResto = Object.assign({}, r, { id, auteur: auteur || "" });
-    renderFichePote();
-    montrer("fiche-pote", true);
-    $("fiche-pote").scrollTop = 0;
-    document.body.style.overflow = "hidden";
+    const ch = ["nom", "zone", "ville", "cuisine", "categories", "description", "adresse", "lien_maps", "lien_instagram"];
+    fantome = { id, auteur: auteur || "" };
+    ch.forEach((k) => { if (r[k] != null) fantome[k] = r[k]; });
+    if (!Array.isArray(fantome.categories)) delete fantome.categories;
+    $("fiche").classList.add("au-dessus");
+    ouvrirFiche(id);
   }
-  function renderFichePote() {
-    const r = fpResto; if (!r) return;
-    const k = typeCuisine(r);
-    $("fp-hero").className = "fiche-hero k-" + k;
-    $("fp-icone").innerHTML = ICONES[k];
-    const sub = [r.cuisine, r.zone || r.ville].filter(Boolean).map(esc).join(" · ");
-    const cats = Array.isArray(r.categories) ? r.categories : [];
-    const tags = cats.map((c) => '<span class="tag">' + esc(c) + "</span>").join("");
-    const desc = r.description ? String(r.description).trim() : "";
-    const chezMoi = !!trouver(r.id);
-    $("fp-body").innerHTML =
-      '<div class="fiche-titre"><h2 id="fp-nom">' + esc(r.nom) + "</h2></div>" +
-      "<div>" +
-        (sub ? '<div class="meta">' + sub + "</div>" : "") +
-        (r.adresse ? '<div class="meta">📍 ' + esc(r.adresse) + "</div>" : "") +
-        (tags ? '<div class="tags">' + tags + "</div>" : "") +
-      "</div>" +
-      (desc ? '<div class="deux-mots"><b>En deux mots</b>' + esc(desc) + "</div>" : "") +
-      '<div class="actions">' +
-        (r.lien_maps ? '<a class="go" href="' + esc(r.lien_maps) + '" target="_blank" rel="noopener">Itinéraire</a>' : "") +
-        (r.lien_instagram ? '<a class="ig" href="' + esc(r.lien_instagram) + '" target="_blank" rel="noopener">Voir le reel</a>' : "") +
-      "</div>" +
-      (chezMoi
-        ? '<button type="button" class="fp-ajout fait" id="fp-ouvrir">✓ Dans tes restos · ouvrir ma fiche</button>'
-        : '<button type="button" class="fp-ajout" id="fp-ajout">＋ Ajouter à mes restos</button>') +
-      '<p class="fp-note">' + [r.auteur ? "Repéré chez @" + esc(r.auteur) : "", chezMoi ? "" : "il arrivera dans tes to do"].filter(Boolean).join(" · ") + "</p>";
-  }
-  function fermerFichePote() {
-    montrer("fiche-pote", false);
-    fpResto = null;
-    const st = history.state || {};
-    document.body.style.overflow = profondeur(st) || !$("pg-public").classList.contains("hidden") ? "hidden" : "";
-  }
-  async function ajouterRestoPote() {
-    const r = fpResto; if (!r || !currentUser) return;
-    const b = $("fp-ajout"); if (b) b.disabled = true;
-    const { error } = await sb.from("enregistrements").insert({ user_id: currentUser.id, resto_id: r.id, statut: "to do" });
+  // Ajoute le resto du pote à mes restos, avec le geste fait (statut, avis)
+  async function adopterFantome(statut, avis) {
+    const r = fantome; if (!r || !currentUser || enAdoption) return false;
+    enAdoption = true;
+    const ligne = { user_id: currentUser.id, resto_id: r.id, statut: statut || "to do" };
+    if (avis === true || avis === false) ligne.avis = avis;
+    const { error } = await sb.from("enregistrements").insert(ligne);
     if (error && error.code !== "23505") { // 23505 : déjà dans mes restos
-      if (b) b.disabled = false;
+      enAdoption = false;
       console.warn("ajout resto pote", error);
       toast("Oups, pas ajouté. Réessaie dans un instant.");
-      return;
+      return false;
     }
     await load(true);
-    toast("Ajouté à tes to do ✅ " + r.nom);
-    if (fpResto && fpResto.id === r.id) renderFichePote();
+    enAdoption = false;
+    rafraichir();
+    toast((ligne.statut === "done" ? "Ajouté en done ✅ " : "Ajouté à tes to do ✅ ") + r.nom);
+    return true;
   }
-  $("fp-back").onclick = fermerFichePote;
-  $("fiche-pote").addEventListener("click", (e) => {
-    if (e.target.closest("#fp-ajout")) return ajouterRestoPote();
-    if (e.target.closest("#fp-ouvrir")) {
-      const id = fpResto && fpResto.id;
-      fermerFichePote();
-      setTimeout(() => { $("fiche").classList.add("au-dessus"); ouvrirFiche(id); }, 250);
-    }
-  });
+  let enAdoption = false;
 
   // --- Page d'une liste (lecture / modification)
   function itemHtml(r, i, n, edit, classe) {
@@ -3208,7 +3174,7 @@
   });
   $("fiche").addEventListener("click", (e) => {
     const b = e.target.closest(".fiche-liste");
-    if (b) ouvrirAjout(b.dataset.id);
+    if (b && trouver(b.dataset.id)) ouvrirAjout(b.dataset.id);
   });
 
   // ===== TICK-37 : partager une liste par lien public =====
