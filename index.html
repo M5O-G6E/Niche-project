@@ -465,6 +465,13 @@
   .ls-vide-s { display: grid; gap: 12px; justify-items: center; text-align: center; padding: 18px 8px; color: var(--muted); font-size: 14px; }
   .ls-vide-s button { min-height: 44px; padding: 0 20px; border-radius: 999px; border: 0; background: var(--accent); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
   #ls-tab-s .nb { margin-left: 6px; font-size: 13px; color: var(--muted); font-weight: 600; }
+  /* TICK-40 : fiche d'un resto d'un pote (lecture seule) */
+  .fiche.fiche-pote, .fiche.au-dessus { z-index: 47; }
+  .fp-ajout { min-height: 54px; border-radius: 16px; border: 0; background: var(--accent); color: #fff; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+  .fp-ajout.fait { background: var(--chip); color: var(--ink); }
+  .fp-ajout:disabled { opacity: .6; }
+  .fp-note { font-size: 13px; color: var(--muted); text-align: center; margin: -6px 0 0; }
+  .t-btn { border: 0; background: none; padding: 0; margin: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
   .lv-titre-l { display: flex; align-items: center; gap: 12px; width: 100%; }
   .lv-titre-l h1 { flex: 0 1 auto; min-width: 0; }
   .pub-coeur { flex: none; font-size: 22px; }
@@ -1098,6 +1105,13 @@
     <button type="button" class="plus-opt" id="plus-liste"><span class="plus-ico" aria-hidden="true">🛎️</span><span><b>Une nouvelle liste</b><small>Façon playlist, à garder ou à partager</small></span></button>
   </div>
 </div>
+<div class="fiche fiche-pote hidden" id="fiche-pote" role="dialog" aria-modal="true" aria-labelledby="fp-nom">
+  <div class="fiche-hero" id="fp-hero">
+    <button type="button" class="fiche-back" id="fp-back" aria-label="Retour">←</button>
+    <div class="fiche-icone" id="fp-icone" aria-hidden="true"></div>
+  </div>
+  <div class="fiche-body" id="fp-body"></div>
+</div>
 <div class="bs-bg hidden" id="bs-pub-plus" role="dialog" aria-modal="true" aria-labelledby="bs-pub-plus-t" style="z-index:60">
   <div class="bs">
     <div class="bs-head"><h2 id="bs-pub-plus-t">Cette liste</h2><button type="button" class="draw-close" id="pub-plus-x" aria-label="Fermer">✕</button></div>
@@ -1182,6 +1196,7 @@
       "bs-plus": () => montrer("bs-plus", false), "bs-reglages": () => montrer("bs-reglages", false),
       "pg-public": () => fermerPublique(),
       "bs-pub-plus": () => montrer("bs-pub-plus", false),
+      "fiche-pote": () => fermerFichePote(),
       "bs-relations": () => montrer("bs-relations", false),
       "sheet-envoye": () => montrer("sheet-envoye", false),
       "bs-testes": () => repondreTestes(false),
@@ -2422,6 +2437,7 @@
     const id = ficheId;
     ficheId = null;
     $("fiche").classList.add("hidden");
+    $("fiche").classList.remove("au-dessus");
     document.body.style.overflow = "";
     const el = $("r" + id);
     if (el) el.scrollIntoView({ block: "center" });
@@ -2768,6 +2784,82 @@
     if (c) { const l = (suivies || []).find((x) => x.id === Number(c.dataset.coeur)); basculerSuiviListe(Number(c.dataset.coeur), l && l.titre); return; }
     const o = e.target.closest("[data-code]");
     if (o) afficherListePublique(o.dataset.code);
+  });
+
+  // ===== TICK-40 : fiche d'un resto d'un pote (lecture seule) =====
+  // Ouverte depuis ses restos testés ou une de ses listes. Jamais son like ni ses dates.
+  // Si le resto est déjà dans mes restos : ma fiche normale s'ouvre à la place.
+  let fpResto = null;
+  function ouvrirRestoPote(r, auteur) {
+    if (!r || !currentUser) return;
+    const id = r.id != null ? r.id : r.resto_id;
+    if (id == null) return;
+    if (trouver(id)) { // déjà chez moi
+      $("fiche").classList.add("au-dessus");
+      ouvrirFiche(id);
+      return;
+    }
+    fpResto = Object.assign({}, r, { id, auteur: auteur || "" });
+    renderFichePote();
+    montrer("fiche-pote", true);
+    $("fiche-pote").scrollTop = 0;
+    document.body.style.overflow = "hidden";
+  }
+  function renderFichePote() {
+    const r = fpResto; if (!r) return;
+    const k = typeCuisine(r);
+    $("fp-hero").className = "fiche-hero k-" + k;
+    $("fp-icone").innerHTML = ICONES[k];
+    const sub = [r.cuisine, r.zone || r.ville].filter(Boolean).map(esc).join(" · ");
+    const cats = Array.isArray(r.categories) ? r.categories : [];
+    const tags = cats.map((c) => '<span class="tag">' + esc(c) + "</span>").join("");
+    const desc = r.description ? String(r.description).trim() : "";
+    const chezMoi = !!trouver(r.id);
+    $("fp-body").innerHTML =
+      '<div class="fiche-titre"><h2 id="fp-nom">' + esc(r.nom) + "</h2></div>" +
+      "<div>" +
+        (sub ? '<div class="meta">' + sub + "</div>" : "") +
+        (r.adresse ? '<div class="meta">📍 ' + esc(r.adresse) + "</div>" : "") +
+        (tags ? '<div class="tags">' + tags + "</div>" : "") +
+      "</div>" +
+      (desc ? '<div class="deux-mots"><b>En deux mots</b>' + esc(desc) + "</div>" : "") +
+      '<div class="actions">' +
+        (r.lien_maps ? '<a class="go" href="' + esc(r.lien_maps) + '" target="_blank" rel="noopener">Itinéraire</a>' : "") +
+        (r.lien_instagram ? '<a class="ig" href="' + esc(r.lien_instagram) + '" target="_blank" rel="noopener">Voir le reel</a>' : "") +
+      "</div>" +
+      (chezMoi
+        ? '<button type="button" class="fp-ajout fait" id="fp-ouvrir">✓ Dans tes restos · ouvrir ma fiche</button>'
+        : '<button type="button" class="fp-ajout" id="fp-ajout">＋ Ajouter à mes restos</button>') +
+      '<p class="fp-note">' + [r.auteur ? "Repéré chez @" + esc(r.auteur) : "", chezMoi ? "" : "il arrivera dans tes to do"].filter(Boolean).join(" · ") + "</p>";
+  }
+  function fermerFichePote() {
+    montrer("fiche-pote", false);
+    fpResto = null;
+    const st = history.state || {};
+    document.body.style.overflow = profondeur(st) || !$("pg-public").classList.contains("hidden") ? "hidden" : "";
+  }
+  async function ajouterRestoPote() {
+    const r = fpResto; if (!r || !currentUser) return;
+    const b = $("fp-ajout"); if (b) b.disabled = true;
+    const { error } = await sb.from("enregistrements").insert({ user_id: currentUser.id, resto_id: r.id, statut: "to do" });
+    if (error && error.code !== "23505") { // 23505 : déjà dans mes restos
+      if (b) b.disabled = false;
+      console.warn("ajout resto pote", error);
+      toast("Oups, pas ajouté. Réessaie dans un instant.");
+      return;
+    }
+    await load(true);
+    toast("Ajouté à tes to do ✅ " + r.nom);
+    if (fpResto && fpResto.id === r.id) renderFichePote();
+  }
+  $("fp-back").onclick = fermerFichePote;
+  $("fiche-pote").addEventListener("click", (e) => {
+    if (e.target.closest("#fp-ajout")) return ajouterRestoPote();
+    if (e.target.closest("#fp-ouvrir")) {
+      const id = fpResto && fpResto.id;
+      fermerFichePote();
+      setTimeout(() => { $("fiche").classList.add("au-dessus"); ouvrirFiche(id); }, 250);
+    }
   });
 
   // --- Page d'une liste (lecture / modification)
@@ -3147,6 +3239,7 @@
     afficherListePublique(code);
   })();
   let pubReq = 0;
+  let pubRestos = [];
   let pubCourante = null; // liste ouverte dans pg-public : { code, titre, auteur, uid, classement, n }
   async function afficherListePublique(code) {
     montrer("pg-public", true);
@@ -3161,6 +3254,7 @@
     ]);
     if (req !== pubReq) return; // un chargement plus récent a pris la main
     const autre = info && info.data && currentUser && info.data.user_id !== currentUser.id ? info.data : null;
+    pubRestos = data ? data.restos || [] : [];
     pubCourante = data ? { code, titre: data.titre, auteur: data.auteur || "", uid: autre ? autre.user_id : null, classement: data.classement, n: (data.restos || []).length } : null;
     if (error || !data) {
       $("pub").innerHTML = '<div class="pg-top"><button type="button" class="rond" id="pub-x" aria-label="Fermer">✕</button></div><p class="ls-vide">Cette liste n\'existe pas ou n\'est plus publique.</p>';
@@ -3179,7 +3273,9 @@
           const k = typeCuisine(r);
           return '<li class="lv-item">' + (data.classement ? '<span class="rang">' + (i + 1) + "</span>" : "") +
             '<span class="ico k-' + k + '" aria-hidden="true">' + ICONES[k] + "</span>" +
-            '<span class="t" style="cursor:default"><b>' + esc(r.nom) + "</b><span>" + [r.zone, r.cuisine].filter(Boolean).map(esc).join(" · ") + "</span></span>" +
+            (currentUser && r.id != null
+              ? '<button type="button" class="t t-btn" data-rp="' + i + '"><b>' + esc(r.nom) + "</b><span>" + [r.zone, r.cuisine].filter(Boolean).map(esc).join(" · ") + "</span></button>"
+              : '<span class="t" style="cursor:default"><b>' + esc(r.nom) + "</b><span>" + [r.zone, r.cuisine].filter(Boolean).map(esc).join(" · ") + "</span></span>") +
             '<span class="pub-liens">' + (r.lien_maps ? '<a href="' + esc(r.lien_maps) + '" target="_blank" rel="noopener" aria-label="Itinéraire">📍</a>' : "") +
             (r.lien_instagram ? '<a href="' + esc(r.lien_instagram) + '" target="_blank" rel="noopener" aria-label="Voir le reel sur Instagram"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg></a>' : "") + "</span></li>";
         }).join("") + "</ol>" +
@@ -3197,6 +3293,8 @@
     const h = e.target.closest("[data-coeur]");
     if (h) basculerSuiviListe(Number(h.dataset.coeur), (h.getAttribute("aria-label") || "").replace(/^(Ne plus suivre|Suivre) /, ""));
     if (e.target.closest("#pub-auteur")) voirAuteurPub();
+    const rp = e.target.closest("[data-rp]");
+    if (rp) ouvrirRestoPote(pubRestos[Number(rp.dataset.rp)], pubCourante && pubCourante.auteur);
     if (e.target.closest("#pub-plus") && pubCourante) {
       $("pub-plus-av").textContent = ((pubCourante.auteur || "?").trim()[0] || "?").toUpperCase();
       $("pub-plus-compte-t").textContent = "Voir le compte de @" + pubCourante.auteur;
@@ -3377,6 +3475,8 @@
     $("pg-ami").scrollTop = 0;
   });
   let amiAffiche = null;
+  let amiTestes = [];
+  const pseudoAmi = () => ((history.state && history.state.pseudo) || "");
   async function afficherAmi(uid, pseudo) {
     if (amiAffiche === uid && $("ami").dataset.ok) return;
     amiAffiche = uid; delete $("ami").dataset.ok;
@@ -3410,8 +3510,9 @@
       carteSuivie(Object.assign({}, l, { classement: false, items: [] }), { sousTitre: l.classement ? "🏆 Classement" : "Liste publique" })).join("") + "</div>"
       : '<p class="ls-vide">@' + p + " n'a pas encore de liste publique.</p>";
     h += '<h2 class="ami-titre">Ses restos testés</h2>';
-    h += testes.length ? '<div class="ami-liste">' + testes.map((r) =>
-      '<div class="ami-resto"><span class="t"><b>' + esc(r.nom) + "</b><span>" + [r.zone, r.cuisine].filter(Boolean).map(esc).join(" · ") + "</span></span>" +
+    amiTestes = testes;
+    h += testes.length ? '<div class="ami-liste">' + testes.map((r, i) =>
+      '<div class="ami-resto"><button type="button" class="t t-btn" data-rt="' + i + '"><b>' + esc(r.nom) + "</b><span>" + [r.zone, r.cuisine].filter(Boolean).map(esc).join(" · ") + "</span></button>" +
       (r.lien_maps ? '<a href="' + esc(r.lien_maps) + '" target="_blank" rel="noopener" aria-label="Itinéraire vers ' + esc(r.nom) + '">📍</a>' : "") + "</div>").join("") + "</div>"
       : '<p class="ls-vide">@' + p + " garde ses restos testés pour lui.</p>";
     $("ami").innerHTML = h;
@@ -3421,6 +3522,8 @@
   $("ami").addEventListener("click", (e) => {
     if (e.target.closest("#ami-retour")) { history.back(); return; }
     if (e.target.closest("#ami-suivre")) { basculerSuivi(e.target.closest("#ami-suivre").dataset.uid); return; }
+    const rt = e.target.closest("[data-rt]");
+    if (rt) { ouvrirRestoPote(amiTestes[Number(rt.dataset.rt)], pseudoAmi()); return; }
     const h = e.target.closest("[data-coeur]");
     if (h) { basculerSuiviListe(Number(h.dataset.coeur), (h.getAttribute("aria-label") || "").replace(/^(Ne plus suivre|Suivre) /, "")); return; }
     const c = e.target.closest("[data-code]");
