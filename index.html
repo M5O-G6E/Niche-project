@@ -2570,7 +2570,7 @@
       '<div class="lv-voile" style="background:' + (voile || "none") + '"></div>' +
       '<div class="lv-hero-top">' + (o.gauche || "<span></span>") + (o.droite || "") + "</div>" +
       '<div class="lv-hero-txt">' + (o.tag ? '<span class="tag">' + o.tag + "</span>" : "") +
-      (o.apresTitre ? '<div class="lv-titre-l"><h1 id="' + o.idTitre + '">' + o.titre + "</h1>" + o.apresTitre + "</div>" : '<h1 id="' + o.idTitre + '">' + o.titre + "</h1>") +
+      (o.apresTitre ? '<div class="lv-titre-l">' + o.apresTitre + '<h1 id="' + o.idTitre + '">' + o.titre + "</h1></div>" : '<h1 id="' + o.idTitre + '">' + o.titre + "</h1>") +
       '<span class="inf">' + o.info + "</span></div></div>";
   }
   const teintes = new Map();
