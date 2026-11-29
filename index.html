@@ -1182,6 +1182,8 @@
   })();
 
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  // TICK-106 : sur iPhone, Safari remet lui-même le défilement après un balayage retour et oublie parfois de redessiner : on gère nous-mêmes
+  try { history.scrollRestoration = "manual"; } catch (e) {}
   const $ = (id) => document.getElementById(id);
 
   // ===== TICK-83 : le retour du téléphone ferme la fenêtre ouverte au lieu de quitter N!che =====
@@ -2446,8 +2448,10 @@
     $("fiche").classList.remove("au-dessus");
     fantome = null; $("fiche-plus").classList.add("hidden");
     document.body.style.overflow = "";
+    // TICK-106 : on ne fait défiler la page Restos que si on y revient vraiment (pas quand une page est ouverte par-dessus)
+    const pageOuverte = [...document.querySelectorAll(".pg")].some((p) => !p.classList.contains("hidden"));
     const el = $("r" + id);
-    if (el) el.scrollIntoView({ block: "center" });
+    if (el && !pageOuverte) el.scrollIntoView({ block: "center" });
   }
   // L'adresse devient …/?resto=<id> : le geste retour de l'iPhone et le bouton retour d'Android ramènent à la liste
   function ouvrirFiche(id) {
@@ -3351,6 +3355,20 @@
     try { await navigator.clipboard.writeText(url); toast("Lien copié 📋"); }
     catch (e) { prompt("Copie ce lien :", url); }
   }
+
+  // ===== TICK-106 : après un retour (balayage iPhone compris), on force Safari à redessiner les pages ouvertes =====
+  function redessinerPages() {
+    const visibles = [...document.querySelectorAll(".pg, .fiche")].filter((p) => !p.classList.contains("hidden"));
+    visibles.forEach((p) => { p.style.transform = "translateZ(0)"; });
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      visibles.forEach((p) => {
+        p.style.transform = "";
+        const t = p.scrollTop; p.scrollTop = t + 1; p.scrollTop = t; // réveille la zone qui défile
+      });
+    }));
+  }
+  window.addEventListener("popstate", () => setTimeout(redessinerPages, 0));
+  window.addEventListener("pageshow", (e) => { if (e.persisted) redessinerPages(); });
 
   // ===== TICK-98 : barre d'onglets (Restos · Listes · ＋ · Explorer · Profil) =====
   // Restos = la page de base. Les autres onglets sont des pages par-dessus, une seule étape d'historique :
