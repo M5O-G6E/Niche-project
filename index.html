@@ -2540,14 +2540,12 @@
           '<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18h14"/><path d="M4.5 18a5.5 5.5 0 0 1 11 0"/><path d="M10 12.5V11"/><path d="M19 3v6M16 6h6"/></svg>' +
         "</button>" +
       "</div>" +
-      (r.lien_maps ? '<a class="fiche-photos" href="' + esc(r.lien_maps) + '" target="_blank" rel="noopener">Voir les photos sur Google Maps →</a>' : "") +
       '<section class="avis-box" aria-label="Ton avis">' +
         "<h3>Ton avis</h3>" +
         '<div class="avis-row">' +
           '<button type="button" class="lk-big' + (r.avis === true ? " on" : "") + '" data-id="' + esc(r.id) + '" data-v="up" aria-pressed="' + (r.avis === true) + '"><span>👍</span>J\'aime</button>' +
           '<button type="button" class="lk-big down' + (r.avis === false ? " on" : "") + '" data-id="' + esc(r.id) + '" data-v="down" aria-pressed="' + (r.avis === false) + '"><span>👎</span>Pas pour moi</button>' +
         "</div>" +
-        '<span class="avis-note">Tu peux liker sans l\'avoir testé (et inversement). Touche à nouveau pour retirer ton avis.</span>' +
       "</section>" +
       (trouver(r.id) ? '<button type="button" class="linkbtn fiche-retirer" data-retirer="' + esc(r.id) + '">Retirer de mes restos</button>' : "") +
       (r.auteur ? '<p class="fp-note">Repéré chez @' + esc(r.auteur) + "</p>" : "");
