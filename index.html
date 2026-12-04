@@ -746,6 +746,7 @@
   .ex-vide { text-align: center; color: var(--muted); padding: 30px 10px; }
   .ex-vide .big { font-size: 40px; }
   .rg-item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 0 6px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: inherit; font-size: 16px; font-weight: 600; text-align: left; cursor: pointer; }
+  .rg-chev { margin-left: auto; color: var(--muted); font-size: 22px; font-weight: 400; line-height: 1; }
   .rg-aide { font-size: 14px; color: var(--muted); padding: 4px 6px 10px; }
   .rg-aide p { margin: 4px 0 8px; }
   .rg-out { color: var(--accent); border-bottom: 0; }
@@ -1176,9 +1177,9 @@
   <div class="bs">
     <div class="bs-head"><h2 id="bs-reglages-t">Réglages</h2><button type="button" class="draw-close" id="rg-x" aria-label="Fermer">✕</button></div>
     <div class="bs-scroll">
-      <button type="button" class="rg-item" id="rg-raccourci">📲 <span id="rg-raccourci-t">Raccourci N!che</span></button>
+      <button type="button" class="rg-item" id="rg-raccourci">📲 <span id="rg-raccourci-t">Raccourci N!che</span><span class="rg-chev" aria-hidden="true">›</span></button>
       <button type="button" class="switch rg-switch" id="rg-testes" role="switch" aria-checked="false"><span class="t"><b>Montrer mes restos testés</b><span>Tes potes voient tes restos en done sur ton profil</span></span><span class="sw" aria-hidden="true"></span></button>
-      <button type="button" class="rg-item" id="rg-retours">⭐ Donner mon avis</button>
+      <button type="button" class="rg-item" id="rg-retours">⭐ Donner mon avis<span class="rg-chev" aria-hidden="true">›</span></button>
       <button type="button" class="rg-item" id="rg-aide" aria-expanded="false" aria-controls="rg-aide-box">❓ Aide</button>
       <div class="rg-aide hidden" id="rg-aide-box">
         <p><b>Ajouter un resto :</b> ouvre un reel sur Instagram, appuie sur Partager (l'avion en papier) puis choisis N!che. Il arrive dans ta liste en moins d'une minute.</p>
