@@ -1390,7 +1390,7 @@
 
   // ===== Restos en attente (gardés dans le navigateur, même si on recharge) =====
   const CLE_ATTENTE = "niche_attente";
-  const DELAI_MAX = 180000; // 3 minutes
+  const DELAI_MAX = 60000; // 60 s (TICK-96 : 3 min, c'était trop long ; 9 reels sur 10 arrivent en moins de 20 s)
   function lireAttente() { try { return JSON.parse(localStorage.getItem(CLE_ATTENTE)) || []; } catch (e) { return []; } }
   function ecrireAttente(a) { try { localStorage.setItem(CLE_ATTENTE, JSON.stringify(a)); } catch (e) {} }
   function afficherAttente(a) {
