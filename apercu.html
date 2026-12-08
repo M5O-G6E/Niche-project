@@ -871,6 +871,48 @@
   .crt-pos-btns { display: flex; gap: 8px; margin-top: 16px; }
   .crt-pos-btns button { flex: 1; min-height: 48px; border: 0; border-radius: 999px; background: rgba(255,255,255,.14); color: #fff; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
   .crt-pos-btns #crt-pos-oui { background: #d9481c; }
+
+  /* ===== TICK-117 : volet « Autour de moi » (C3) ===== */
+  .crt-bas { bottom: auto !important; top: calc(184px + env(safe-area-inset-top)); }
+  .crt-volet { position: fixed; z-index: 28; left: 0; right: 0; bottom: calc(64px + env(safe-area-inset-bottom)); max-width: 640px; margin: 0 auto; background: var(--bg); color: var(--ink); border-radius: 24px 24px 0 0; box-shadow: 0 -6px 24px rgba(31,26,23,.14); display: flex; flex-direction: column; max-height: 64px; transition: max-height .3s var(--ressort); overflow: hidden; touch-action: none; }
+  .crt-volet.ouvert { max-height: min(66vh, 560px); }
+  .cv-poignee { flex: none; position: relative; width: 100%; min-height: 64px; display: flex; align-items: center; gap: 8px; padding: 16px 20px 8px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: grab; }
+  .cv-grip { position: absolute; top: 8px; left: 50%; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: var(--line); }
+  .cv-resume { flex: 1; min-width: 0; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cv-fleche { flex: none; color: var(--txt2); transition: transform .3s var(--ressort); }
+  .crt-volet.ouvert .cv-fleche { transform: rotate(180deg); }
+  .crt-volet.ouvert .cv-resume { visibility: hidden; }
+  .crt-volet:not(.ouvert) .cv-corps { visibility: hidden; }
+  .cv-corps { flex: 1; min-height: 0; display: flex; flex-direction: column; margin-top: -40px; }
+  .cv-tete { flex: none; padding: 0 20px 8px; }
+  .cv-tete h2 { margin: 0; font: 800 26px/1.15 "Baloo 2", system-ui, sans-serif; }
+  .cv-tete p { margin: 2px 0 12px; font-size: 14px; color: var(--txt2); }
+  .cv-ctrl { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .cv-mode { display: inline-flex; padding: 4px; gap: 4px; border-radius: 999px; background: #efe7dd; }
+  .cv-mode button, .cv-max button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: none; color: var(--txt2); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+  .cv-mode button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: var(--ombre-douce); }
+  .cv-filtrer { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+  .cv-filtrer.on { border-color: #b03a14; color: #b03a14; }
+  .cv-max { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; }
+  .cv-max button { flex: none; min-height: 36px; padding: 0 14px; background: #efe7dd; font-size: 14px; }
+  .cv-max button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+  .cv-liste { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 4px 16px 16px; touch-action: pan-y; }
+  .cv-groupe { display: flex; justify-content: space-between; align-items: baseline; margin: 14px 4px 8px; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--txt2); }
+  .cv-groupe span:last-child { text-transform: none; letter-spacing: 0; font-weight: 500; }
+  .cv-item { width: 100%; display: flex; align-items: center; gap: 12px; margin-bottom: 8px; padding: 12px; border: 0; border-radius: 20px; background: var(--card); box-shadow: var(--ombre-douce); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .cv-item .r-ico { width: 52px; height: 52px; flex: none; margin: 0; border-radius: 14px; }
+  .cv-t { flex: 1; min-width: 0; display: grid; gap: 2px; }
+  .cv-t b { font: 600 18px/1.2 Fraunces, Georgia, serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cv-t span { font-size: 13px; color: var(--txt2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cv-tps { flex: none; text-align: right; display: grid; gap: 2px; }
+  .cv-tps b { font-size: 18px; } .cv-tps span { font-size: 12px; color: var(--txt2); }
+  .cv-plus { width: 100%; min-height: 44px; border: 1px dashed var(--line); border-radius: 16px; background: none; color: var(--txt2); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .cv-note { margin: 12px 0 0; text-align: center; font-size: 12px; color: var(--txt2); }
+  .cv-vide { display: grid; justify-items: center; gap: 8px; padding: 16px 8px 8px; text-align: center; font-size: 15px; color: var(--txt2); }
+  .cv-vide button { min-height: 48px; padding: 0 24px; border: 0; border-radius: 999px; background: #d9481c; color: #fff; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+  @media (prefers-color-scheme: dark) { .cv-mode { background: var(--card); } .cv-mode button[aria-pressed="true"], .cv-filtrer { background: var(--bg); } .cv-max button { background: var(--card); } }
+  /* Fiche ouverte depuis la carte : bouton « Retour à la carte » */
+  .fiche-back.vers-carte { width: auto; padding: 0 16px 0 12px; border-radius: 999px; font-size: 15px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
   /* Retour au toucher : léger enfoncement avec ressort */
   button, a.plus-opt, a.hd-avis, a.att-ig, a.cm-ok, .card.compact, .lg-card, .ls-card { transition: transform .2s var(--ressort); }
   button:not(.eye):not(.x-clear):not(:disabled):active, a.plus-opt:active, a.hd-avis:active, a.att-ig:active, a.cm-ok:active, .card.compact:active { transform: scale(.97); }
@@ -879,7 +921,7 @@
 </head>
 <body>
 <!-- Page d'aperçu temporaire (TICK-126, TICK-31, TICK-125) : même base de données que l'appli, à supprimer après la mise en ligne -->
-<div style="position:fixed;z-index:60;left:50%;transform:translateX(-50%);top:calc(26px + env(safe-area-inset-top));background:#2a7de1;color:#fff;font:700 11px/1 Inter,system-ui,sans-serif;letter-spacing:.06em;padding:5px 10px;border-radius:999px;pointer-events:none">APERÇU</div>
+<div style="position:fixed;z-index:60;left:50%;transform:translateX(-50%);top:calc(1px + env(safe-area-inset-top));background:#2a7de1;color:#fff;font:700 9px/1 Inter,system-ui,sans-serif;letter-spacing:.06em;padding:3px 8px;border-radius:999px;pointer-events:none">APERÇU</div>
 <header>
   <h1>N<span class="bang">!</span>che <span class="beta">bêta</span></h1>
   <div class="tagline">Les bonnes adresses<br>ne se perdent plus.</div>
@@ -1007,6 +1049,22 @@
 <div class="carte hidden" id="carte" aria-label="Carte de mes restos"></div>
 <button type="button" class="crt-moi hidden" id="crt-moi" aria-label="Me situer sur la carte"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><path class="barre" d="M4 4l16 16"/></svg></button>
 <div class="crt-bas hidden" id="crt-sans"></div>
+<!-- TICK-117 : volet « Autour de moi » (maquette C3), poignée à tirer vers le haut -->
+<section class="crt-volet hidden" id="crt-volet" aria-label="Autour de moi">
+  <button type="button" class="cv-poignee" id="cv-poignee" aria-expanded="false" aria-controls="cv-corps"><span class="cv-grip" aria-hidden="true"></span><span class="cv-resume" id="cv-resume">Autour de moi</span><svg class="cv-fleche" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button>
+  <div class="cv-corps" id="cv-corps">
+    <div class="cv-tete">
+      <h2>Autour de moi</h2>
+      <p>Mes restos niché, du plus proche au plus loin</p>
+      <div class="cv-ctrl">
+        <div class="cv-mode" role="group" aria-label="Mode"><button type="button" data-mode="pied" aria-pressed="true">À pied</button><button type="button" data-mode="velo" aria-pressed="false">Vélo</button></div>
+        <button type="button" class="cv-filtrer" id="cv-filtrer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h11M18 6h3M3 12h3M10 12h11M3 18h7M14 18h7"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="12" cy="18" r="2"/></svg>Filtrer</button>
+      </div>
+      <div class="cv-max" role="group" aria-label="Temps maximum"><button type="button" data-max="10" aria-pressed="false">10 min</button><button type="button" data-max="20" aria-pressed="false">20 min</button><button type="button" data-max="30" aria-pressed="false">30 min</button><button type="button" data-max="0" aria-pressed="true">Tout</button></div>
+    </div>
+    <div class="cv-liste" id="cv-liste"></div>
+  </div>
+</section>
 <div class="crt-fiche hidden" id="crt-fiche" role="dialog" aria-label="Resto choisi sur la carte"></div>
 <div class="crt-vide hidden" id="crt-vide" role="status"></div>
 <div class="crt-pos hidden" id="crt-pos" role="dialog" aria-labelledby="crt-pos-t">
@@ -3860,7 +3918,7 @@
   // Même recherche et mêmes Filtres que la Liste, + Tous / To do / Done / Likés. Pin orange = to do, vert = done, cœur = liké.
   // La position du téléphone sert au point bleu et au temps estimé ; elle n'est jamais envoyée ni enregistrée.
   var carteActive = false;
-  const crt = { map: null, grappes: null, pins: new Map(), filtre: "tous", sel: null, moi: null, moiPt: null, suivi: null, cadre: false, bouge: false, refus: false, charge: null, maj: false };
+  const crt = { mode: "pied", max: 0, volet: false, loin: false, map: null, grappes: null, pins: new Map(), filtre: "tous", sel: null, moi: null, moiPt: null, suivi: null, cadre: false, bouge: false, refus: false, charge: null, maj: false };
   const PREF_POS = "niche_position"; // « non » = coupée dans Réglages
   const CARTO_KEY = ""; // clé gratuite CARTO Basemaps (publique, comme la clé publishable Supabase) : à coller ici une fois demandée
   const posPermise = () => { try { return localStorage.getItem(PREF_POS) !== "non"; } catch (e) { return true; } };
@@ -3881,6 +3939,7 @@
   }
   const aPosition = (r) => typeof r.lat === "number" && typeof r.lng === "number" && isFinite(r.lat) && isFinite(r.lng);
   function filtreCarte(r) {
+    if (crt.max && crt.moi && (!aPosition(r) || minutes(r) > crt.max)) return false; // TICK-117 : temps maximum
     if (crt.filtre === "todo") return !estDone(r);
     if (crt.filtre === "done") return estDone(r);
     if (crt.filtre === "like") return r.avis === true;
@@ -3975,6 +4034,8 @@
   function afficherBas() {
     const r = crt.sel !== null ? restos.find((x) => x.id === crt.sel) : null;
     $("crt-fiche").classList.toggle("hidden", !r);
+    $("crt-volet").classList.toggle("hidden", !!r || !carteActive || !restos.length);
+    majVolet();
     $("crt-sans").classList.toggle("hidden", !!r || !$("crt-sans").innerHTML);
     if (r) remplirFicheCarte(r);
   }
@@ -3985,13 +4046,15 @@
     const x = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * Math.sin(dLng / 2) ** 2;
     return 2 * R * Math.asin(Math.sqrt(x));
   }
+  // Distance avec détour (× 1,3) et minutes selon le mode choisi dans « Autour de moi » (4,5 km/h à pied, 15 km/h à vélo)
+  const kmTrajet = (r) => distanceKm(crt.moi, [r.lat, r.lng]) * 1.3;
+  const minutes = (r, mode) => Math.max(1, Math.round(kmTrajet(r) / ((mode || crt.mode) === "velo" ? 15 : 4.5) * 60));
   function tempsEstime(r) {
     if (!crt.moi || !aPosition(r)) return "";
-    const km = distanceKm(crt.moi, [r.lat, r.lng]) * 1.3;
-    let min = Math.max(1, Math.round(km / 4.5 * 60)), mode = "à pied";
-    if (min > 60) { min = Math.max(1, Math.round(km / 15 * 60)); mode = "à vélo"; }
+    let mode = crt.mode, min = minutes(r, mode);
+    if (mode === "pied" && min > 60) { mode = "velo"; min = minutes(r, mode); }
     if (min > 90) return "";
-    return "≈ " + min + " min " + mode;
+    return "≈ " + min + " min " + (mode === "velo" ? "à vélo" : "à pied");
   }
   function remplirFicheCarte(r) {
     const k = typeCuisine(r), fait = estDone(r), like = r.avis === true;
@@ -4047,10 +4110,10 @@
       if (!crt.moiPt) crt.moiPt = L.marker(crt.moi, { icon: L.divIcon({ className: "moi-pt", html: "<span></span>", iconSize: [44, 44] }), interactive: false, keyboard: false, zIndexOffset: -500 }).addTo(crt.map);
       else crt.moiPt.setLatLng(crt.moi);
       if (premier && !crt.bouge) { crt.cadre = true; crt.map.setView(crt.moi, 14); }
-      if (crt.sel !== null) afficherBas();
+      afficherBas();
     }, (err) => {
       if (err.code === 1) { crt.refus = true; arreterPosition(); }
-      majBoutonMoi();
+      majBoutonMoi(); majVolet();
     }, { enableHighAccuracy: false, maximumAge: 60000, timeout: 20000 });
   }
   function arreterPosition() {
@@ -4092,6 +4155,84 @@
   };
   majReglagePosition();
 
+
+  // ===== TICK-117 : volet « Autour de moi » (C3) =====
+  function distTexte(km) { return km < 1 ? "≈ " + Math.max(50, Math.round(km * 1000 / 50) * 50) + " m" : "≈ " + km.toFixed(1).replace(".", ",") + " km"; }
+  function itemVolet(r, min) {
+    const k = typeCuisine(r);
+    return '<button type="button" class="cv-item" data-id="' + r.id + '"><span class="r-ico k-' + k + '" aria-hidden="true">' + ICONES[k] + '</span>' +
+      '<span class="cv-t"><b>' + esc(r.nom) + "</b><span>" + [r.cuisine, r.zone || r.ville, estDone(r) ? "done" : "to do"].filter(Boolean).map(esc).join(" · ") + "</span></span>" +
+      '<span class="cv-tps"><b>' + min + " min</b><span>" + distTexte(kmTrajet(r)) + "</span></span></button>";
+  }
+  function majVolet() {
+    if (!crt.map || $("crt-volet").classList.contains("hidden")) return;
+    const liste = $("cv-liste");
+    document.querySelectorAll("#crt-volet [data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === crt.mode)));
+    document.querySelectorAll("#crt-volet [data-max]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.max === crt.max)));
+    $("cv-filtrer").classList.toggle("on", $("flt-open").classList.contains("on"));
+    if (!crt.moi) {
+      $("cv-resume").textContent = "Autour de moi · active ta position";
+      liste.innerHTML = '<div class="cv-vide"><span>' + (!posPermise() ? "Ta position est coupée dans ⚙ Réglages." : crt.refus ? "Autorise la localisation pour N!che dans les réglages du téléphone." : "Active ta position pour voir tes restos du plus proche au plus loin.") + "</span>" +
+        (posPermise() && !crt.refus ? '<button type="button" id="cv-activer">Activer ma position</button>' : "") + "</div>";
+      if ($("cv-activer")) $("cv-activer").onclick = () => { fermerPopPos(); suivrePosition(); };
+      return;
+    }
+    const items = filtered().filter(filtreCarte).filter(aPosition).map((r) => ({ r, min: minutes(r) })).sort((a, b) => a.min - b.min);
+    const proches = items.filter((x) => x.min < 20).length;
+    $("cv-resume").textContent = "Autour de moi · " + (proches ? proches + (proches > 1 ? " restos" : " resto") + " à moins de 20 min" : items.length ? "le plus proche à " + items[0].min + " min" : "aucun resto");
+    if (!items.length) { liste.innerHTML = '<div class="cv-vide"><span>Aucun resto dans ce périmètre.</span></div>'; return; }
+    const groupes = [["Moins de 10 min", 0, 10], ["10 à 20 min", 10, 20], ["20 à 30 min", 20, 30], ["Plus loin", 30, Infinity]];
+    let h = "";
+    groupes.forEach(([titre, a, b]) => {
+      const g = items.filter((x) => x.min >= a && x.min < b);
+      if (!g.length) return;
+      h += '<div class="cv-groupe"><span>' + titre + "</span><span>" + g.length + (g.length > 1 ? " restos" : " resto") + "</span></div>";
+      if (b === Infinity && !crt.loin) h += '<button type="button" class="cv-plus" id="cv-loin">Voir les ' + g.length + " plus loin</button>";
+      else h += g.map((x) => itemVolet(x.r, x.min)).join("");
+    });
+    liste.innerHTML = h + '<p class="cv-note">Temps estimés à vol d\'oiseau</p>';
+    if ($("cv-loin")) $("cv-loin").onclick = () => { crt.loin = true; majVolet(); };
+  }
+  function ouvrirVolet(oui) {
+    crt.volet = oui;
+    $("crt-volet").classList.toggle("ouvert", oui);
+    $("cv-poignee").setAttribute("aria-expanded", String(oui));
+    if (oui) majVolet();
+  }
+  // Poignée : on tire vers le haut pour ouvrir, vers le bas pour fermer ; un simple toucher bascule
+  (() => {
+    const pg = $("cv-poignee"); let y0 = null, bouge = false;
+    pg.addEventListener("pointerdown", (e) => { y0 = e.clientY; bouge = false; try { pg.setPointerCapture(e.pointerId); } catch (x) {} });
+    pg.addEventListener("pointermove", (e) => { if (y0 !== null && Math.abs(e.clientY - y0) > 12) bouge = true; });
+    pg.addEventListener("pointerup", (e) => {
+      if (y0 === null) return;
+      const dy = e.clientY - y0; y0 = null;
+      if (bouge) ouvrirVolet(dy < 0); else ouvrirVolet(!crt.volet);
+    });
+    pg.addEventListener("pointercancel", () => { y0 = null; });
+    pg.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ouvrirVolet(!crt.volet); } });
+  })();
+  $("crt-volet").addEventListener("click", (e) => {
+    const m = e.target.closest("[data-mode]"); if (m) { crt.mode = m.dataset.mode; carteMaj(); return; }
+    const x = e.target.closest("[data-max]"); if (x) { crt.max = +x.dataset.max; carteMaj(); return; }
+    const it = e.target.closest(".cv-item");
+    if (it) {
+      const id = restos.find((r) => String(r.id) === it.dataset.id)?.id;
+      ouvrirVolet(false);
+      const mk = crt.pins.get(id);
+      if (mk) crt.grappes.zoomToShowLayer(mk, () => choisirResto(id)); else choisirResto(id);
+    }
+  });
+  $("cv-filtrer").onclick = () => $("flt-open").click();
+  // Fiche ouverte depuis la carte : la flèche devient « Retour à la carte »
+  const ouvrirFicheListe = ouvrirFiche;
+  ouvrirFiche = function (id) {
+    const b = $("fiche-back");
+    b.classList.toggle("vers-carte", carteActive);
+    b.innerHTML = carteActive ? '<span aria-hidden="true">←</span> Retour à la carte' : "←";
+    b.setAttribute("aria-label", carteActive ? "Retour à la carte" : "Retour à la liste");
+    return ouvrirFicheListe(id);
+  };
   // Bascule Liste / Carte
   async function vue(v) {
     const carte = v === "carte";
@@ -4101,7 +4242,8 @@
     ["carte", "crt-moi"].forEach((id) => $(id).classList.toggle("hidden", !carte));
     carteActive = carte;
     if (!carte) {
-      ["crt-fiche", "crt-sans", "crt-vide", "crt-pos"].forEach((id) => $(id).classList.add("hidden"));
+      ["crt-fiche", "crt-sans", "crt-vide", "crt-pos", "crt-volet"].forEach((id) => $(id).classList.add("hidden"));
+      ouvrirVolet(false);
       arreterPosition();
       window.scrollTo(0, 0);
       return;
