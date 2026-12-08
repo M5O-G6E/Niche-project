@@ -777,7 +777,7 @@
   html.sans-flou * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 
   /* Header en verre : ligne 1 (logo, commu, Avis), puis recherche + filtre, puis bascule Liste / Carte. Le contenu défile dessous. */
-  body:not(.portal) { padding-top: 0; padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
+  body:not(.portal) { padding-top: 0; }
   body:not(.portal) .tagline, body:not(.portal) .sub, #hd-n { display: none; }
   body:not(.portal) header { position: sticky; top: 0; z-index: 25; margin: 0 -16px; height: calc(64px + env(safe-area-inset-top)); padding: calc(12px + env(safe-area-inset-top)) 16px 0; box-sizing: border-box; align-items: flex-start; background: var(--verre); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
   body:not(.portal) header h1 { height: 44px; display: inline-flex; align-items: center; gap: 4px; padding: 0 14px; border-radius: 999px; background: var(--verre-blanc); box-shadow: var(--ombre-douce); font-size: 26px; line-height: 1; }
@@ -807,16 +807,7 @@
   .card.compact .meta { font-size: 13px; }
   .card.compact .tag { font-size: 11px; }
 
-  /* Barre d'onglets flottante en verre */
-  .tabbar { left: 16px; right: 16px; bottom: calc(20px + env(safe-area-inset-bottom)); height: 64px; max-width: 560px; margin: 0 auto; padding: 0 8px; border: 0; border-radius: 24px; background: var(--verre); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 8px 28px rgba(31,26,23,.14); }
-  .tab { min-height: 56px; color: var(--txt2); font-size: 11px; font-weight: 500; }
-  .tab[aria-current="page"] { color: #b03a14; font-weight: 700; }
-  .tab[aria-current="page"] .plein { fill: currentColor; }
-  .tab[aria-current="page"] .trou { fill: var(--bg); stroke: var(--bg); }
-  .tab-plus { width: 48px; height: 48px; margin: 0 4px; border-radius: 16px; background: var(--ink); color: var(--bg); box-shadow: 0 6px 16px rgba(31,26,23,.25); }
-  @media (prefers-color-scheme: dark) { .tab[aria-current="page"] { color: var(--accent); } }
-  .pg-in { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
-  .dock { bottom: calc(96px + env(safe-area-inset-bottom)); }
+  /* Retour du 08/12 : on garde l'ancienne barre d'onglets pleine largeur tant que N!che reste dans le navigateur (plus de place) */
 
 
   /* ===== TICK-31 : la carte (maquettes C1, C2, C6, C7, C8) ===== */
@@ -832,7 +823,7 @@
   body.mode-carte header h1, body.mode-carte .hd-avis, body.mode-carte .hd-verre .search-box, body.mode-carte .hd-verre .vue { -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
   body.mode-carte .crt-chips { display: flex; }
   .carte { position: fixed; inset: 0; z-index: 5; background: #ece5d9; }
-  .carte .leaflet-tile-pane { filter: saturate(.6) sepia(.1) brightness(1.03); }
+  .carte:not(.fond-carto) .leaflet-tile-pane { filter: saturate(.35) brightness(1.06); }
   .carte .leaflet-control-attribution { font-size: 10px; background: rgba(255,255,255,.7); border-radius: 0 0 0 8px; }
   .carte .leaflet-top.leaflet-right { top: calc(184px + env(safe-area-inset-top)); }
   .carte .leaflet-top.leaflet-right .leaflet-control { margin: 0; }
@@ -848,9 +839,8 @@
   .crt-moi { position: fixed; z-index: 20; right: 16px; top: 50%; width: 52px; height: 52px; border-radius: 50%; border: 0; background: #fff; color: #2a7de1; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(31,26,23,.18); cursor: pointer; }
   .crt-moi .barre { display: none; }
   .crt-moi.off { color: #5d534b; } .crt-moi.off .barre { display: inline; }
-  .crt-bas, .crt-fiche { position: fixed; z-index: 30; left: 16px; right: 16px; bottom: calc(96px + env(safe-area-inset-bottom)); max-width: 560px; margin: 0 auto; background: #fff; color: #1f1a17; border-radius: 24px; box-shadow: 0 8px 28px rgba(31,26,23,.16); }
-  .crt-bas { display: block; width: auto; padding: 14px 20px; border: 0; font: inherit; text-align: left; cursor: pointer; }
-  .crt-bas b { display: block; font-size: 16px; } .crt-bas span { font-size: 13px; color: #5d534b; }
+  .crt-bas, .crt-fiche { position: fixed; z-index: 30; left: 16px; right: 16px; bottom: calc(80px + env(safe-area-inset-bottom)); max-width: 560px; margin: 0 auto; background: #fff; color: #1f1a17; border-radius: 24px; box-shadow: 0 8px 28px rgba(31,26,23,.16); }
+  .crt-bas { left: 50%; right: auto; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); padding: 10px 16px; border: 0; border-radius: 999px; font: inherit; font-size: 14px; text-align: center; cursor: pointer; }
   .crt-fiche { padding: 8px 16px 16px; animation: crt-monte .25s var(--ressort); }
   @keyframes crt-monte { from { transform: translateY(24px); opacity: 0; } }
   .crt-grip { width: 40px; height: 5px; border-radius: 3px; background: #e6ddd2; margin: 0 auto 12px; }
@@ -889,7 +879,7 @@
 </head>
 <body>
 <!-- Page d'aperçu temporaire (TICK-126, TICK-31, TICK-125) : même base de données que l'appli, à supprimer après la mise en ligne -->
-<div style="position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom));background:#2a7de1;color:#fff;font:700 11px/1 Inter,system-ui,sans-serif;letter-spacing:.06em;padding:5px 10px;border-radius:999px;pointer-events:none">APERÇU</div>
+<div style="position:fixed;z-index:60;left:50%;transform:translateX(-50%);top:calc(26px + env(safe-area-inset-top));background:#2a7de1;color:#fff;font:700 11px/1 Inter,system-ui,sans-serif;letter-spacing:.06em;padding:5px 10px;border-radius:999px;pointer-events:none">APERÇU</div>
 <header>
   <h1>N<span class="bang">!</span>che <span class="beta">bêta</span></h1>
   <div class="tagline">Les bonnes adresses<br>ne se perdent plus.</div>
@@ -3872,6 +3862,7 @@
   var carteActive = false;
   const crt = { map: null, grappes: null, pins: new Map(), filtre: "tous", sel: null, moi: null, moiPt: null, suivi: null, cadre: false, bouge: false, refus: false, charge: null, maj: false };
   const PREF_POS = "niche_position"; // « non » = coupée dans Réglages
+  const CARTO_KEY = ""; // clé gratuite CARTO Basemaps (publique, comme la clé publishable Supabase) : à coller ici une fois demandée
   const posPermise = () => { try { return localStorage.getItem(PREF_POS) !== "non"; } catch (e) { return true; } };
   function planifierCarte() { if (carteActive && !crt.maj) { crt.maj = true; requestAnimationFrame(() => { crt.maj = false; carteMaj(); }); } }
   function chargerLeaflet() {
@@ -3906,7 +3897,20 @@
   function iconePin(r, gros) { const p = pinHtml(r, gros); return L.divIcon({ className: "pin", html: p.html, iconSize: [p.w, p.h], iconAnchor: [p.w / 2, p.h] }); }
   function creerCarte() {
     crt.map = L.map("carte", { zoomControl: false, attributionControl: false, tap: true }).setView([48.8566, 2.3522], 12);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(crt.map);
+    // Retour du 08/12 : fond sobre CARTO Positron sans noms, noms des rues seulement à partir du zoom 15.
+    // CARTO demande une clé gratuite (publique, faite pour être dans la page) ; sans clé, on reste sur OpenStreetMap.
+    const attrib = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+    if (CARTO_KEY) {
+      const k = "?key=" + encodeURIComponent(CARTO_KEY);
+      const r = L.Browser.retina ? "@2x" : "";
+      L.tileLayer("https://basemaps.cartocdn.com/rastertiles/light_nolabels/{z}/{x}/{y}" + r + ".png" + k, { maxZoom: 20, maxNativeZoom: 18, attribution: attrib + ', © <a href="https://carto.com/attribution/" target="_blank" rel="noopener">CARTO</a>' }).addTo(crt.map);
+      crt.noms = L.tileLayer("https://basemaps.cartocdn.com/rastertiles/light_only_labels/{z}/{x}/{y}" + r + ".png" + k, { maxZoom: 20, maxNativeZoom: 18, pane: "overlayPane" });
+      const majNoms = () => { const z = crt.map.getZoom(); if (z >= 15 && !crt.map.hasLayer(crt.noms)) crt.noms.addTo(crt.map); else if (z < 15 && crt.map.hasLayer(crt.noms)) crt.noms.remove(); };
+      crt.map.on("zoomend", majNoms); majNoms();
+      document.getElementById("carte").classList.add("fond-carto");
+    } else {
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: attrib }).addTo(crt.map);
+    }
     L.control.attribution({ position: "topright", prefix: false }).addTo(crt.map); // mention © OpenStreetMap obligatoire, sous le header
     crt.grappes = L.markerClusterGroup({
       showCoverageOnHover: false, maxClusterRadius: 44, spiderfyOnMaxZoom: true,
@@ -3945,15 +3949,28 @@
       vide.classList.remove("hidden");
       $("crt-sans-filtre").onclick = () => { majFiltreCarte("tous"); $("reset").onclick(); };
     } else vide.classList.add("hidden");
-    // G2 : restos sans position (à l'étranger), visibles en Liste
-    $("crt-sans").innerHTML = sans ? "<b>" + sans + (sans > 1 ? " restos pas sur la carte" : " resto pas sur la carte") + "</b><span>Sans adresse précise (étranger) · voir en liste ›</span>" : "";
+    // Retour du 08/12 : plus de bandeau permanent ; pendant une recherche seulement, on signale les résultats sans position
+    const enRecherche = (($("q").value || "").trim().length > 0);
+    const sansNoms = items.filter((r) => !aPosition(r)).map((r) => r.nom);
+    $("crt-sans").innerHTML = enRecherche && sans
+      ? esc(sans === 1 ? sansNoms[0] + " : pas sur la carte" : sans + " résultats pas sur la carte") + " · voir en liste ›"
+      : "";
     afficherBas();
     if (!crt.cadre && places.length) {
       crt.cadre = true;
       if (crt.moi) crt.map.setView(crt.moi, 14);
-      else if (places.length === 1) crt.map.setView([places[0].lat, places[0].lng], 15);
-      else crt.map.fitBounds(L.latLngBounds(places.map((r) => [r.lat, r.lng])), { paddingTopLeft: [24, 190], paddingBottomRight: [24, 200], maxZoom: 15 });
+      else crt.map.setView(zoneDense(places), 13);
     }
+  }
+  // Retour du 08/12 : sans position, on centre sur le resto qui a le plus de voisins à moins de 3 km (jamais la vue monde)
+  function zoneDense(places) {
+    let best = places[0], nb = -1;
+    places.forEach((a) => {
+      const n = places.reduce((t, b) => t + (distanceKm([a.lat, a.lng], [b.lat, b.lng]) < 3 ? 1 : 0), 0);
+      if (n > nb) { nb = n; best = a; }
+    });
+    const proches = places.filter((b) => distanceKm([best.lat, best.lng], [b.lat, b.lng]) < 3);
+    return [proches.reduce((t, b) => t + b.lat, 0) / proches.length, proches.reduce((t, b) => t + b.lng, 0) / proches.length];
   }
   function afficherBas() {
     const r = crt.sel !== null ? restos.find((x) => x.id === crt.sel) : null;
@@ -4029,7 +4046,7 @@
       if (!crt.map) return;
       if (!crt.moiPt) crt.moiPt = L.marker(crt.moi, { icon: L.divIcon({ className: "moi-pt", html: "<span></span>", iconSize: [44, 44] }), interactive: false, keyboard: false, zIndexOffset: -500 }).addTo(crt.map);
       else crt.moiPt.setLatLng(crt.moi);
-      if (premier && !crt.bouge) crt.map.setView(crt.moi, 14);
+      if (premier && !crt.bouge) { crt.cadre = true; crt.map.setView(crt.moi, 14); }
       if (crt.sel !== null) afficherBas();
     }, (err) => {
       if (err.code === 1) { crt.refus = true; arreterPosition(); }
