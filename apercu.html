@@ -913,6 +913,39 @@
   @media (prefers-color-scheme: dark) { .cv-mode { background: var(--card); } .cv-mode button[aria-pressed="true"], .cv-filtrer { background: var(--bg); } .cv-max button { background: var(--card); } }
   /* Fiche ouverte depuis la carte : bouton « Retour à la carte » */
   .fiche-back.vers-carte { width: auto; padding: 0 16px 0 12px; border-radius: 999px; font-size: 15px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
+
+  /* ===== Retours du 09/12 : header allégé, volet plus bas (3 positions), carte plein écran ===== */
+  body:not(.portal) header h1 { display: none; }
+  body.portal header .vue { display: none; }
+  body:not(.portal) header .vue { flex: none; display: inline-flex; gap: 4px; margin: 0; padding: 4px; border-radius: 999px; background: var(--verre-blanc); box-shadow: var(--ombre-douce); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+  body:not(.portal) header .vue button { flex: none; width: 48px; height: 36px; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--txt2); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  body:not(.portal) header .vue button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+  body:not(.portal) header { justify-content: space-between; }
+  .hd-ligne3 { display: none; }
+  body.mode-carte .hd-ligne3 { display: flex; }
+  body:not(.mode-carte) .hd-verre .search-row { margin-bottom: 0; }
+  .crt-chips { margin-left: -16px; padding-left: 16px; }
+  body.mode-carte header, body.mode-carte .hd-verre { transition: transform .25s var(--ressort), opacity .2s; }
+  body.carte-zen header, body.carte-zen .hd-verre { transform: translateY(calc(-100% - 140px)); opacity: 0; pointer-events: none; }
+  body.carte-zen .carte .leaflet-top.leaflet-right { top: calc(8px + env(safe-area-inset-top)); }
+  body.carte-zen .crt-bas { top: calc(12px + env(safe-area-inset-top)); }
+  .crt-zen-astuce { position: fixed; z-index: 40; left: 50%; top: calc(12px + env(safe-area-inset-top)); transform: translateX(-50%); padding: 8px 14px; border-radius: 999px; background: rgba(31,26,23,.82); color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; pointer-events: none; }
+  .crt-volet.ouvert { max-height: 300px; }
+  .crt-volet.plein { max-height: min(70vh, 600px); }
+  .crt-volet.ouvert .cv-resume { visibility: visible; font-size: 20px; font-weight: 800; font-family: "Baloo 2", system-ui, sans-serif; }
+  .cv-poignee { min-height: 56px; padding: 18px 20px 4px; }
+  .cv-corps { margin-top: 0; }
+  .cv-tete { padding: 4px 0; }
+  .cv-ctrl { justify-content: flex-start; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 0 16px 4px; }
+  .cv-ctrl::-webkit-scrollbar { display: none; }
+  .cv-mode { flex: none; }
+  .cv-mode button { min-height: 36px; padding: 0 12px; font-size: 14px; }
+  .cv-filtrer { flex: none; width: 44px; min-height: 44px; padding: 0; justify-content: center; }
+  .cv-max { flex: none; margin: 0; }
+  .cv-groupe { margin: 8px 4px 6px; font-size: 12px; }
+  .cv-item { padding: 10px 12px; margin-bottom: 6px; border-radius: 16px; }
+  .cv-item .r-ico { width: 44px; height: 44px; border-radius: 12px; }
+  .cv-t b { font-size: 16px; } .cv-tps b { font-size: 16px; }
   /* Retour au toucher : léger enfoncement avec ressort */
   button, a.plus-opt, a.hd-avis, a.att-ig, a.cm-ok, .card.compact, .lg-card, .ls-card { transition: transform .2s var(--ressort); }
   button:not(.eye):not(.x-clear):not(:disabled):active, a.plus-opt:active, a.hd-avis:active, a.att-ig:active, a.cm-ok:active, .card.compact:active { transform: scale(.97); }
@@ -1054,13 +1087,11 @@
   <button type="button" class="cv-poignee" id="cv-poignee" aria-expanded="false" aria-controls="cv-corps"><span class="cv-grip" aria-hidden="true"></span><span class="cv-resume" id="cv-resume">Autour de moi</span><svg class="cv-fleche" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button>
   <div class="cv-corps" id="cv-corps">
     <div class="cv-tete">
-      <h2>Autour de moi</h2>
-      <p>Mes restos niché, du plus proche au plus loin</p>
       <div class="cv-ctrl">
         <div class="cv-mode" role="group" aria-label="Mode"><button type="button" data-mode="pied" aria-pressed="true">À pied</button><button type="button" data-mode="velo" aria-pressed="false">Vélo</button></div>
-        <button type="button" class="cv-filtrer" id="cv-filtrer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h11M18 6h3M3 12h3M10 12h11M3 18h7M14 18h7"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="12" cy="18" r="2"/></svg>Filtrer</button>
+        <button type="button" class="cv-filtrer" id="cv-filtrer" aria-label="Filtrer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h11M18 6h3M3 12h3M10 12h11M3 18h7M14 18h7"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="12" cy="18" r="2"/></svg></button>
+        <div class="cv-max" role="group" aria-label="Temps maximum"><button type="button" data-max="10" aria-pressed="false">10 min</button><button type="button" data-max="20" aria-pressed="false">20 min</button><button type="button" data-max="30" aria-pressed="false">30 min</button><button type="button" data-max="0" aria-pressed="true">Tout</button></div>
       </div>
-      <div class="cv-max" role="group" aria-label="Temps maximum"><button type="button" data-max="10" aria-pressed="false">10 min</button><button type="button" data-max="20" aria-pressed="false">20 min</button><button type="button" data-max="30" aria-pressed="false">30 min</button><button type="button" data-max="0" aria-pressed="true">Tout</button></div>
     </div>
     <div class="cv-liste" id="cv-liste"></div>
   </div>
@@ -3918,7 +3949,7 @@
   // Même recherche et mêmes Filtres que la Liste, + Tous / To do / Done / Likés. Pin orange = to do, vert = done, cœur = liké.
   // La position du téléphone sert au point bleu et au temps estimé ; elle n'est jamais envoyée ni enregistrée.
   var carteActive = false;
-  const crt = { mode: "pied", max: 0, volet: false, loin: false, map: null, grappes: null, pins: new Map(), filtre: "tous", sel: null, moi: null, moiPt: null, suivi: null, cadre: false, bouge: false, refus: false, charge: null, maj: false };
+  const crt = { mode: "pied", max: 0, volet: 0, loin: false, map: null, grappes: null, pins: new Map(), filtre: "tous", sel: null, moi: null, moiPt: null, suivi: null, cadre: false, bouge: false, refus: false, charge: null, maj: false };
   const PREF_POS = "niche_position"; // « non » = coupée dans Réglages
   const CARTO_KEY = ""; // clé gratuite CARTO Basemaps (publique, comme la clé publishable Supabase) : à coller ici une fois demandée
   const posPermise = () => { try { return localStorage.getItem(PREF_POS) !== "non"; } catch (e) { return true; } };
@@ -3980,7 +4011,17 @@
       },
     });
     crt.map.addLayer(crt.grappes);
-    crt.map.on("click", () => choisirResto(null));
+    crt.map.on("click", () => {
+      if (crt.sel !== null) return choisirResto(null);
+      if (crt.volet) return ouvrirVolet(0);
+      const zen = !document.body.classList.contains("carte-zen");
+      document.body.classList.toggle("carte-zen", zen);
+      if (zen && !crt.astuceVue) {
+        crt.astuceVue = true;
+        const a = document.createElement("div"); a.className = "crt-zen-astuce"; a.textContent = "Touche la carte pour retrouver la recherche";
+        document.body.appendChild(a); setTimeout(() => a.remove(), 2200);
+      }
+    });
     crt.map.on("dragstart zoomstart", (e) => { if (e && e.hard !== false) crt.bouge = true; });
   }
   function carteMaj() {
@@ -4171,7 +4212,7 @@
     document.querySelectorAll("#crt-volet [data-max]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.max === crt.max)));
     $("cv-filtrer").classList.toggle("on", $("flt-open").classList.contains("on"));
     if (!crt.moi) {
-      $("cv-resume").textContent = "Autour de moi · active ta position";
+      $("cv-resume").textContent = crt.volet ? "Autour de moi" : "Autour de moi · active ta position";
       liste.innerHTML = '<div class="cv-vide"><span>' + (!posPermise() ? "Ta position est coupée dans ⚙ Réglages." : crt.refus ? "Autorise la localisation pour N!che dans les réglages du téléphone." : "Active ta position pour voir tes restos du plus proche au plus loin.") + "</span>" +
         (posPermise() && !crt.refus ? '<button type="button" id="cv-activer">Activer ma position</button>' : "") + "</div>";
       if ($("cv-activer")) $("cv-activer").onclick = () => { fermerPopPos(); suivrePosition(); };
@@ -4179,7 +4220,8 @@
     }
     const items = filtered().filter(filtreCarte).filter(aPosition).map((r) => ({ r, min: minutes(r) })).sort((a, b) => a.min - b.min);
     const proches = items.filter((x) => x.min < 20).length;
-    $("cv-resume").textContent = "Autour de moi · " + (proches ? proches + (proches > 1 ? " restos" : " resto") + " à moins de 20 min" : items.length ? "le plus proche à " + items[0].min + " min" : "aucun resto");
+    if (crt.volet) $("cv-resume").textContent = "Autour de moi";
+    else $("cv-resume").textContent = "Autour de moi · " + (proches ? proches + (proches > 1 ? " restos" : " resto") + " à moins de 20 min" : items.length ? "le plus proche à " + items[0].min + " min" : "aucun resto");
     if (!items.length) { liste.innerHTML = '<div class="cv-vide"><span>Aucun resto dans ce périmètre.</span></div>'; return; }
     const groupes = [["Moins de 10 min", 0, 10], ["10 à 20 min", 10, 20], ["20 à 30 min", 20, 30], ["Plus loin", 30, Infinity]];
     let h = "";
@@ -4193,11 +4235,15 @@
     liste.innerHTML = h + '<p class="cv-note">Temps estimés à vol d\'oiseau</p>';
     if ($("cv-loin")) $("cv-loin").onclick = () => { crt.loin = true; majVolet(); };
   }
-  function ouvrirVolet(oui) {
-    crt.volet = oui;
-    $("crt-volet").classList.toggle("ouvert", oui);
-    $("cv-poignee").setAttribute("aria-expanded", String(oui));
-    if (oui) majVolet();
+  // 0 = fermé (poignée seule), 1 = mi-hauteur (≈ 1 resto et demi), 2 = plein
+  function ouvrirVolet(n) {
+    n = n === true ? 1 : n === false ? 0 : Math.max(0, Math.min(2, n));
+    crt.volet = n;
+    $("crt-volet").classList.toggle("ouvert", n >= 1);
+    $("crt-volet").classList.toggle("plein", n === 2);
+    $("cv-poignee").setAttribute("aria-expanded", String(n >= 1));
+    if (n) document.body.classList.remove("carte-zen");
+    majVolet();
   }
   // Poignée : on tire vers le haut pour ouvrir, vers le bas pour fermer ; un simple toucher bascule
   (() => {
@@ -4207,10 +4253,11 @@
     pg.addEventListener("pointerup", (e) => {
       if (y0 === null) return;
       const dy = e.clientY - y0; y0 = null;
-      if (bouge) ouvrirVolet(dy < 0); else ouvrirVolet(!crt.volet);
+      if (bouge) ouvrirVolet(dy < 0 ? crt.volet + 1 : (dy > 220 ? 0 : crt.volet - 1));
+      else ouvrirVolet(crt.volet ? 0 : 1);
     });
     pg.addEventListener("pointercancel", () => { y0 = null; });
-    pg.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ouvrirVolet(!crt.volet); } });
+    pg.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ouvrirVolet(crt.volet ? 0 : 1); } });
   })();
   $("crt-volet").addEventListener("click", (e) => {
     const m = e.target.closest("[data-mode]"); if (m) { crt.mode = m.dataset.mode; carteMaj(); return; }
@@ -4218,7 +4265,7 @@
     const it = e.target.closest(".cv-item");
     if (it) {
       const id = restos.find((r) => String(r.id) === it.dataset.id)?.id;
-      ouvrirVolet(false);
+      ouvrirVolet(0);
       const mk = crt.pins.get(id);
       if (mk) crt.grappes.zoomToShowLayer(mk, () => choisirResto(id)); else choisirResto(id);
     }
@@ -4233,6 +4280,8 @@
     b.setAttribute("aria-label", carteActive ? "Retour à la carte" : "Retour à la liste");
     return ouvrirFicheListe(id);
   };
+  // Retour du 09/12 : la bascule Liste / Carte prend la place du logo dans le header
+  try { $("hd-droite").before(document.querySelector("#hd-ligne3 .vue")); } catch (e) {}
   // Bascule Liste / Carte
   async function vue(v) {
     const carte = v === "carte";
@@ -4243,7 +4292,8 @@
     carteActive = carte;
     if (!carte) {
       ["crt-fiche", "crt-sans", "crt-vide", "crt-pos", "crt-volet"].forEach((id) => $(id).classList.add("hidden"));
-      ouvrirVolet(false);
+      ouvrirVolet(0);
+      document.body.classList.remove("carte-zen");
       arreterPosition();
       window.scrollTo(0, 0);
       return;
